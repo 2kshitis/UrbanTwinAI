@@ -85,14 +85,17 @@ class WeatherService(AirQualityService):
         details = frame['data']['instant']['details']
         units = props['meta']['units']
         speed = details.get('wind_speed')
+        next_hour_precipitation = frame.get('data', {}).get('next_1_hours', {}).get('details', {}).get('precipitation_amount')
+        if units.get('precipitation_amount') != 'mm' or type(next_hour_precipitation) not in (int, float) or not 0 <= next_hour_precipitation <= 1000:
+            next_hour_precipitation = None
         current = dict(time=stamp.astimezone(timezone.utc).replace(tzinfo=None).isoformat(), interval=3600,
                        temperature_2m=details.get('air_temperature') if units.get('air_temperature') == 'celsius' else None,
                        relative_humidity_2m=details.get('relative_humidity') if units.get('relative_humidity') == '%' else None,
                        wind_speed_10m=speed*3.6 if type(speed) in (int,float) and units.get('wind_speed') == 'm/s' else None,
                        wind_direction_10m=details.get('wind_from_direction') if units.get('wind_from_direction') == 'degrees' else None,
-                       precipitation=None)
+                       precipitation=None, precipitation_next_1h_mm=next_hour_precipitation)
         result = WeatherService.normalize(dict(latitude=lat, longitude=lon, utc_offset_seconds=0, current=current,
-            current_units=dict(temperature_2m='°C', relative_humidity_2m='%', wind_speed_10m='km/h', wind_direction_10m='°', precipitation='mm')))
+            current_units=dict(temperature_2m='°C', relative_humidity_2m='%', wind_speed_10m='km/h', wind_direction_10m='°', precipitation='mm', precipitation_next_1h_mm='mm')))
         result['source'] = 'MET Norway / Locationforecast'
         return result
 
@@ -132,7 +135,7 @@ class WeatherService(AirQualityService):
             raise ValueError('Invalid time')
         fields = {'temperature_2m': ('°C', -100, 70), 'relative_humidity_2m': ('%', 0, 100),
                   'wind_speed_10m': ('km/h', 0, 500), 'wind_direction_10m': ('°', 0, 360),
-                  'precipitation': ('mm', 0, 1000)}
+                  'precipitation': ('mm', 0, 1000), 'precipitation_next_1h_mm': ('mm', 0, 1000)}
         values, units = {}, {}
         for key, (unit, low, high) in fields.items():
             value = current.get(key)
