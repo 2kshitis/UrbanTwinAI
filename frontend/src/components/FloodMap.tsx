@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, Polyline, Popup, GeoJSON } from 'react-leaflet'
+import { MapContainer, TileLayer, Polyline, Popup, GeoJSON, Circle, useMapEvents } from 'react-leaflet'
 import type { GeoJsonObject } from 'geojson'
 import type { RoadNetwork } from './TrafficMap'
 import { roadLabel } from './roadLabel'
@@ -10,6 +10,12 @@ type Result = {road_id:string; score:number|null; terrain_factors?:Record<string
 type MobilityRoad = {road_id:string; baseline_speed_kmh:number|null; scenario_speed_kmh:number|null; assumed_speed_reduction_fraction:number|null; status:string}
 type Mobility = {roads:MobilityRoad[]; matched_roads:number; traffic_roads:number}
 type Scenario = {roads:Result[]; available:number; mean_score:number|null; water_balance:{residual_runoff_mm:number}}
+type ExposureRoad = {edge_id:string;name:string;road_class:string;geometry:{type:'LineString';coordinates:number[][]}}
+type RoadExposure = {mode:string;real_world_validated:boolean;zone:{longitude:number;latitude:number;radius_m:number};intersecting_segments:number;total_segments:number;illustrative_drainage_stress:number;roads:ExposureRoad[];limitations:string[]}
+function ExposureCenterPicker({enabled,onPick}:{enabled:boolean;onPick:(point:[number,number])=>void}){
+ useMapEvents({click(event){if(enabled)onPick([event.latlng.lat,event.latlng.lng])}})
+ return null
+}
 const color = (v:number|null|undefined) => v==null?'#777':v<20?'#16a34a':v<40?'#eab308':v<60?'#ea580c':'#dc2626'
 export default function FloodMap(){
  const [dispatchEnabled,setDispatchEnabled]=useState(false)
@@ -38,6 +44,13 @@ export default function FloodMap(){
  const [trafficLoading,setTrafficLoading]=useState(false)
  const [trafficError,setTrafficError]=useState('')
  const [showWater,setShowWater]=useState(true)
+ const [exposureEnabled,setExposureEnabled]=useState(false)
+ const [exposureCenter,setExposureCenter]=useState<[number,number]>([21.1458,79.0882])
+ const [exposureRadius,setExposureRadius]=useState(500)
+ const [exposureDrain,setExposureDrain]=useState(30)
+ const [exposure,setExposure]=useState<RoadExposure|null>(null)
+ const [exposureLoading,setExposureLoading]=useState(false)
+ const [exposureError,setExposureError]=useState('')
  const [error,setError]=useState('')
  const [dataError,setDataError]=useState('')
  const [loading,setLoading]=useState(true)
@@ -118,6 +131,18 @@ export default function FloodMap(){
  },[routeEnabled,dispatchEnabled,origins,end,rain,duration,drain,runoff,reduction])
  const eligibleSet=useMemo(()=>new Set(eligible),[eligible])
  const routeOptions=useMemo(()=>network?.features.filter(f=>eligibleSet.has(f.properties.edge_id)).map(f=>({id:f.properties.edge_id,label:roadLabel(f.properties)})).sort((a,b)=>a.label.localeCompare(b.label)||a.id.localeCompare(b.id))??[],[network,eligibleSet])
+ async function loadExposure(){
+  setExposureLoading(true);setExposureError('')
+  try{
+   const q=new URLSearchParams({longitude:String(exposureCenter[1]),latitude:String(exposureCenter[0]),radius_m:String(exposureRadius),rainfall_mm_h:String(rain),drainage_capacity_mm_h:String(exposureDrain)})
+   const r=await fetch('/api/v1/intelligence/road-exposure?'+q)
+   if(!r.ok)throw Error('Exposure screen unavailable')
+   const data:RoadExposure=await r.json()
+   if(data.mode!=='hypothetical_geographic_exposure'||!Array.isArray(data.roads)||!Number.isFinite(data.intersecting_segments)||!Number.isFinite(data.illustrative_drainage_stress))throw Error('Invalid exposure response')
+   setExposure(data)
+  }catch{setExposure(null);setExposureError('Road exposure screen unavailable. Adjust the scenario or try again.')}
+  finally{setExposureLoading(false)}
+ }
  const mobilityScores=useMemo(()=>new Map(mobility?.roads.map(r=>[r.road_id,r])),[mobility])
  const selectedMobility=selected?mobilityScores.get(selected):undefined
  const scores=useMemo(()=>new Map(scenario?.roads.map(r=>[r.road_id,r])),[scenario])
@@ -160,10 +185,25 @@ export default function FloodMap(){
  <p><span style={{color:'#60a5fa'}}>● Baseline</span> · <span style={{color:'#e879f9'}}>● Rainfall-adjusted</span></p>
  </div>}
  </div>
+ <div style={{padding:'12px 0',borderTop:'1px solid #64748b'}}>
+ <label><input type="checkbox" checked={exposureEnabled} onChange={e=>{setExposureEnabled(e.target.checked);setExposureError('')}}/> Show illustrative road exposure screen</label>
+ {exposureEnabled&&<div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:16,margin:'12px 0'}}>
+ <p>Click the map to set the circle centre. This is a user-defined scenario zone, not a flood extent.</p>
+ <label>Radius: {exposureRadius} m<input type="range" min={100} max={2000} step={100} value={exposureRadius} onChange={e=>{setExposure(null);setExposureRadius(Number(e.target.value))}}/></label>
+ <label>Assumed drainage: {exposureDrain} mm/h<input type="range" min={1} max={300} step={1} value={exposureDrain} onChange={e=>{setExposure(null);setExposureDrain(Number(e.target.value))}}/></label>
+ <button type="button" disabled={exposureLoading} onClick={loadExposure}>{exposureLoading?'Screening roads…':'Update exposure screen'}</button>
+ <p>Centre: {exposureCenter[0].toFixed(5)}, {exposureCenter[1].toFixed(5)} · Rainfall input: {rain} mm/h</p>
+ {exposureError&&<p role="alert">{exposureError}</p>}
+ {exposure&&<div aria-live="polite"><p>{exposure.intersecting_segments} road features intersect the circle · Illustrative drainage stress: {(100*exposure.illustrative_drainage_stress).toFixed(0)}% · Not a flood forecast or closure indicator.</p>
+ <div style={{overflowX:'auto'}}><table><thead><tr><th>Road</th><th>Road class</th><th>Edge ID</th></tr></thead><tbody>{exposure.roads.slice(0,10).map(r=><tr key={r.edge_id}><td>{r.name}</td><td>{r.road_class}</td><td>{r.edge_id}</td></tr>)}</tbody></table></div>
+ {exposure.roads.length>10&&<small>Showing 10 of {exposure.roads.length} intersecting road features. Click a highlighted road on the map to inspect it.</small>}
+ <p>{exposure.limitations.join(' ')}</p></div>}
+ </div>}
+ </div>
  <label><input type="checkbox" checked={showWater} onChange={e=>setShowWater(e.target.checked)}/> Show mapped waterways</label>
  <p>{trafficEnabled?'Map legend: assumed speed reduction (%)':'Map legend: susceptibility index'}</p>
  <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>{[[0,'0–19'],[20,'20–39'],[40,'40–59'],[60,'60–100']].map(([v,l])=><span key={l}><span style={{color:color(Number(v))}}>●</span> {l}</span>)}<span>● Unavailable / updating</span></div>
- {network&&<MapContainer center={[21.1458,79.0882]} zoom={14} preferCanvas style={{height:520,width:'100%',background:'#152820'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/>{showWater&&waterways&&<GeoJSON data={waterways} style={{color:'#38bdf8',weight:3,opacity:.85}}/>}{network.features.filter(f=>f.geometry.coordinates.length>=2).map(f=>{const id=f.properties.edge_id;const v=trafficEnabled?(trafficLoading?null:(mobilityScores.get(id)?.assumed_speed_reduction_fraction==null?null:100*mobilityScores.get(id)!.assumed_speed_reduction_fraction!)):(loading?null:scores.get(id)?.score);return <Polyline key={id} positions={f.geometry.coordinates.map(([x,y])=>[y,x] as [number,number])} pathOptions={{color:color(v),weight:selected===id?7:3,opacity:.9}} eventHandlers={{click:()=>setSelected(id)}}><Popup>{roadLabel(f.properties)} · {trafficEnabled?'Assumed reduction (%)':'Index'}: {v==null?'Unavailable':v.toFixed(2)}</Popup></Polyline>})}{routeEnabled&&!routeLoading&&routes&&([['baseline','#60a5fa'],['scenario','#e879f9']] as const).map(([kind,shade])=>{const ids=new Set(routes[kind]?.edges??[]);return network.features.filter(f=>ids.has(f.properties.edge_id)&&f.geometry.coordinates.length>=2).map(f=><Polyline key={kind+f.properties.edge_id} positions={f.geometry.coordinates.map(([x,y])=>[y,x] as [number,number])} interactive={false} pathOptions={{color:shade,weight:kind==='baseline'?9:5,opacity:.95,dashArray:kind==='scenario'?'8 5':undefined}}/>)})}</MapContainer>}
+ {network&&<MapContainer center={[21.1458,79.0882]} zoom={14} preferCanvas style={{height:520,width:'100%',background:'#152820'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/><ExposureCenterPicker enabled={exposureEnabled} onPick={point=>{setExposureCenter(point);setExposure(null)}}/>{exposureEnabled&&<Circle center={exposureCenter} radius={exposureRadius} interactive={false} pathOptions={{color:'#f97316',fillColor:'#f97316',fillOpacity:.08,weight:2,dashArray:'6 5'}}/>}{exposureEnabled&&exposure?.roads.map(r=><Polyline key={'exposure-'+r.edge_id} positions={r.geometry.coordinates.map(([x,y])=>[y,x] as [number,number])} pathOptions={{color:'#c2410c',weight:6,opacity:.95}}><Popup>{r.name} · {r.road_class} · Illustrative exposure only</Popup></Polyline>)}{showWater&&waterways&&<GeoJSON data={waterways} style={{color:'#38bdf8',weight:3,opacity:.85}}/>}{network.features.filter(f=>f.geometry.coordinates.length>=2).map(f=>{const id=f.properties.edge_id;const v=trafficEnabled?(trafficLoading?null:(mobilityScores.get(id)?.assumed_speed_reduction_fraction==null?null:100*mobilityScores.get(id)!.assumed_speed_reduction_fraction!)):(loading?null:scores.get(id)?.score);return <Polyline key={id} positions={f.geometry.coordinates.map(([x,y])=>[y,x] as [number,number])} pathOptions={{color:color(v),weight:selected===id?7:3,opacity:.9}} eventHandlers={{click:()=>setSelected(id)}}><Popup>{roadLabel(f.properties)} · {trafficEnabled?'Assumed reduction (%)':'Index'}: {v==null?'Unavailable':v.toFixed(2)}</Popup></Polyline>})}{routeEnabled&&!routeLoading&&routes&&([['baseline','#60a5fa'],['scenario','#e879f9']] as const).map(([kind,shade])=>{const ids=new Set(routes[kind]?.edges??[]);return network.features.filter(f=>ids.has(f.properties.edge_id)&&f.geometry.coordinates.length>=2).map(f=><Polyline key={kind+f.properties.edge_id} positions={f.geometry.coordinates.map(([x,y])=>[y,x] as [number,number])} interactive={false} pathOptions={{color:shade,weight:kind==='baseline'?9:5,opacity:.95,dashArray:kind==='scenario'?'8 5':undefined}}/>)})}</MapContainer>}
  {road&&!loading&&<article style={{padding:16}}><h3>{roadLabel(road.properties)}</h3>{routeEnabled&&selected&&eligibleSet.has(selected)&&<div><button onClick={()=>{setRoutes(null);setStart(selected)}}>Use as origin</button> <button onClick={()=>{setRoutes(null);setEnd(selected)}}>Use as destination</button></div>}<p>Road ID: {selected} · Index: {result?.score??'Unavailable'}</p>{Object.entries(result?.terrain_factors??{}).map(([k,v])=><p key={k}>{k.replaceAll('_',' ')}: {v.toFixed(3)}</p>)}</article>}
  {trafficEnabled&&road&&!trafficLoading&&<article style={{padding:16}}><h3>Selected road traffic impact</h3><p>Baseline speed: {selectedMobility?.baseline_speed_kmh?.toFixed(2)??'Unavailable'} km/h · Scenario speed: {selectedMobility?.scenario_speed_kmh?.toFixed(2)??'Unavailable'} km/h</p><p>Assumed reduction: {selectedMobility?.assumed_speed_reduction_fraction==null?'Unavailable':(100*selectedMobility.assumed_speed_reduction_fraction).toFixed(2)+'%'}</p></article>}
  <p>Sources: Copernicus GLO-30 surface model and OpenStreetMap. Waterways may be incomplete; bridges and drainage infrastructure are not hydraulically modeled.</p>
