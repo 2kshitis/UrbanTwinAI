@@ -25,18 +25,15 @@ using simulated traffic observations.
 
 ## Key Features
 
-- Interactive urban road network visualization
-- Six configurable traffic scenarios
-- Five-minute AI congestion forecasting
-- Road-level congestion classification
-- Emerging congestion hotspot detection
-- Interactive simulation timeline
-- Model probability visualization
-- Model performance analytics
-- Optimized inference and response caching
-- REST API integration
-- Automated regression testing
-- Containerized cloud deployment
+- 3D Nagpur digital twin with inspectable buildings, landmarks, elevation, solar position and distance measurement
+- Six SUMO traffic scenarios with five-minute congestion forecasting, replay and explainability
+- Regional modeled air quality and weather, with source and spatial-resolution limits shown in the interface
+- Hypothetical flood susceptibility, road exposure screening and scenario route comparisons
+- Rooftop solar capacity scenarios, ranked zones and CSV export
+- Satellite research layers for vegetation, surface temperature, land cover and change screening
+- Emergency scenario tools with mapped facility proximity and simulated route comparisons
+- Cross-workspace search and related-module navigation
+- FastAPI services, container deployment and GitHub Actions regression workflows
 
 ## Regional environmental visualization
 
@@ -56,7 +53,7 @@ The 3D explorer includes regional modeled air quality, pollutant trends, weather
 | Forecast horizon | 5 minutes |
 | Independent simulation test accuracy | 83.86% |
 | Independent test Macro F1 | 70.46% |
-| Automated regression tests | 53/53 |
+| Current CI validation | [GitHub Actions](https://github.com/samyak1hub/UrbanTwinAI/actions) |
 
 ## Performance Benchmarks
 
@@ -135,22 +132,9 @@ Execute regression tests:
 
     python -m pytest -v
 
-The regression suite includes 30 unit tests and
-23 API integration tests.
+The repository CI workflows validate backend behavior, frontend lint and TypeScript, production builds, Docker startup, and browser regressions. The exact checks vary by change; use the [current GitHub Actions runs](https://github.com/samyak1hub/UrbanTwinAI/actions) for the latest result.
 
-Final remote CI validation:
-
-- 106/106 backend test executions across Python 3.12 and 3.14.
-- Four automated Playwright browser test suites.
-- 30 responsive layout assertions across five viewport widths.
-- Frontend lint, TypeScript and production build validation.
-- Docker validation under a 512 MiB memory limit and one CPU.
-
-[View successful GitHub Actions run](https://github.com/samyak1hub/UrbanTwinAI/actions/runs/46909569902)
-
-[View detailed testing evidence](docs/TESTING.md)
-
-[Earlier CI validation run](https://github.com/samyak1hub/UrbanTwinAI/actions/runs/46866168442)
+[View testing methodology and evidence](docs/TESTING.md)
 
 ## Technical Documentation
 
@@ -168,14 +152,14 @@ Final remote CI validation:
 
 | Module | Status |
 |---|---|
-| Urban digital twin foundation | Implemented |
-| Traffic AI intelligence | Implemented |
-| Environmental AI intelligence | Regional modeled air quality and weather implemented |
-| Flood risk prediction | Planned |
-| Energy intelligence | Implemented prototype: modeled energy balance, rooftop scenarios, loaded-footprint capacity mapping, ranked zones and CSV export |
-| Satellite intelligence | Research prototype: NDVI, surface temperature, historical land cover, wider change analysis and cross-layer screening |
-| Emergency response intelligence | Planned |
-| Agentic AI assistant | Planned |
+| Urban digital twin foundation | Implemented research prototype for Nagpur |
+| Traffic AI intelligence | Simulation-trained forecasting and replay; real-world forecasting is not validated |
+| Environmental intelligence | Regional modeled air quality and weather; not street-level observations |
+| Flood intelligence | Research prototype for susceptibility, circular exposure screening and scenario routing; no validated flood forecast |
+| Energy intelligence | Research prototype for rooftop scenarios, loaded-footprint capacity mapping, ranked zones and CSV export |
+| Satellite intelligence | Research prototype for NDVI, surface temperature, historical land cover and change screening |
+| Emergency response intelligence | Research prototype for mapped facility proximity and simulated routes; not dispatch or service coverage |
+| Agentic and cross-module intelligence | Research prototype for evidence-limited coordination; no autonomous external actions |
 
 ## Research and Validation
 
