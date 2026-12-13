@@ -359,10 +359,10 @@ function App() {
         {active === 'overview' && <><section className="metrics">
           <article>
             <div className="metric-label">
-              Mapped buildings <Building2 size={19}/>
+              Core OSM footprints <Building2 size={19}/>
             </div>
             <h2>{buildingCount?.toLocaleString('en-IN') ?? '—'}</h2>
-            <p>Downloaded OSM footprints</p>
+            <p>Base dataset · expanded coverage in 3D explorer</p>
           </article>
 
           <article>
