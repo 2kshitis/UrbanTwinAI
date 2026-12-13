@@ -37,7 +37,7 @@ using simulated traffic observations.
 
 ## Regional environmental visualization
 
-The 3D explorer includes regional modeled air quality, pollutant trends, weather indicators and a north-up wind-origin compass. Weather uses Open-Meteo with a MET Norway fallback; fallback live validation remains outstanding. These are regional model outputs, not street-level measurements or station observations.
+The 3D explorer includes regional modeled air quality, pollutant trends, weather indicators and a north-up wind-origin compass. Weather uses Open-Meteo with a MET Norway fallback; a direct live response from Nagpur was checked on 2026-12-13, while sustained availability and end-to-end fallback behavior are not established. These are regional model outputs, not street-level measurements or station observations.
 
 ## Engineering Highlights
 
