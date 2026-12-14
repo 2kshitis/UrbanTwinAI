@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
       - run: python -m pip install -r backend/requirements.txt pytest
       - run: python -m pytest -q tests/test_emergency.py
   frontend:
@@ -29,6 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - run: python3 ../scripts/export_emergency_topology.py
       - run: npm ci
       - run: node --experimental-strip-types --test tests/emergencyRouting.test.ts tests/emergencyDataset.test.ts
@@ -38,7 +42,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t urbantwin-emergency-ci .
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          tags: urbantwin-emergency-ci
+          load: true
+          cache-from: type=gha,scope=emergency
+          cache-to: type=gha,scope=emergency,mode=max
       - run: |
           docker run -d --name emergency-ci -p 8000:8000 urbantwin-emergency-ci
           trap 'docker logs emergency-ci; docker rm -f emergency-ci' EXIT
