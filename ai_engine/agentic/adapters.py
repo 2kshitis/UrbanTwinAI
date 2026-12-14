@@ -36,9 +36,10 @@ def environment(payload, now):
             except (ValueError, TypeError):
                 continue
     at, value = max(candidates, key=lambda item: item[0]) if candidates else (now, None)
+    stale = payload.get("stale") is True or now - at >= timedelta(hours=1)
     return metric("environment", "pm2_5", value, "μg/m³", "Open-Meteo / CAMS global",
                   "modeled", at, "Nagpur approximately 45 km model grid",
-                  ("Not station observations or street-level exposure.",), now-at >= timedelta(hours=1))
+                  ("Not station observations or street-level exposure.",), stale)
 
 def energy(payload):
     balance = payload.get("balance", {})

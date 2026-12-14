@@ -17,6 +17,18 @@ def test_environment():
     assert result.value == 20 and result.availability == "stale"
     assert adapters.environment({}, NOW).availability == "missing"
 
+def test_environment_explicit_stale_flag():
+    payload = dict(status="available", stale=True, times=[(NOW-timedelta(minutes=5)).isoformat()], pollutants={"pm2_5":[18]})
+    result = adapters.environment(payload, NOW)
+    assert result.value == 18
+    assert result.availability == "stale"
+
+def test_environment_recent_fresh_value_stays_available():
+    payload = dict(status="available", stale=False, times=[(NOW-timedelta(minutes=5)).isoformat()], pollutants={"pm2_5":[18]})
+    result = adapters.environment(payload, NOW)
+    assert result.value == 18
+    assert result.availability == "available"
+
 def test_energy():
     payload = dict(mode="historical_forecast_replay", balance=dict(complete=True, totals={"deficit_kwh":12}, rows=[{"interval_end_utc":NOW.isoformat()}]))
     assert adapters.energy(payload).availability == "stale"
