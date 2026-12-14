@@ -80,6 +80,14 @@ A read-only audit of `frontend/public/data/traffic_roads.geojson` found 2,811 ma
 
 The 80 km/h value is an audit threshold only, not a recommended or legal speed. The tag count includes nonempty OSM values and does not establish that each value is numeric, current, or applicable to the simulated direction. These flags identify records for manual source review; they do not validate the underlying road speeds. The audit is reproducible with [`audit_road_speeds.py`](../simulation/traffic/scripts/audit_road_speeds.py). Experimental class caps in [`calibrate_reference_speeds.py`](../simulation/traffic/scripts/calibrate_reference_speeds.py) must remain separate from the baseline until independently checked against local evidence.
 
+## Historical traffic-volume evidence
+
+The iRASTE report includes classified traffic-volume counts from 12-hour videography surveys (08:00–20:00) at 21 Nagpur blackspot locations. Table 4.4 lists survey coordinates, and Table 4.6 reports 12-hour vehicle-class totals and passenger-car units (PCUs) by location. Table 3.1 aggregates the survey sites: 1,208,653 vehicles and 792,091 PCUs; its reported hourly peaks are 64,359 vehicles / 73,292 PCUs from 11:00–12:00 and 76,915 vehicles / 69,861 PCUs from 19:00–20:00.
+
+Sources: [Table 3.1](https://www.inai.ai/img/docs/iraste-nagpur/iRASATE-Detailed-Report.pdf#page=50), [Table 4.4](https://www.inai.ai/img/docs/iraste-nagpur/iRASATE-Detailed-Report.pdf#page=105), and [Table 4.6](https://www.inai.ai/img/docs/iraste-nagpur/iRASATE-Detailed-Report.pdf#page=106).
+
+These are historical survey summaries, not a downloadable interval feed. The 12-hour totals and two aggregate peak-hour values may support a coarse demand-plausibility check after the source tables are extracted and their site coverage and counting denominators are checked. They do not provide five-minute observations, direction-specific road-segment speeds, or independent validation of the five-minute forecast.
+
 ## Future Calibration
 
 - Obtain timestamped road-level traffic observations.
