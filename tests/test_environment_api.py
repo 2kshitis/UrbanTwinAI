@@ -12,6 +12,14 @@ class EnvironmentApiTests(unittest.TestCase):
         self.assertEqual(response.json(), payload)
         self.assertEqual(response.headers['cache-control'], 'no-store')
 
+    def test_stale_cached_snapshot_remains_explicitly_available(self):
+        payload = {'status':'available','source_type':'modeled','observed':False,'stale':True,'freshness':'stale','pollutants':{'pm2_5':[12]}}
+        with patch('backend.app.routers.environment.service.get', return_value=payload):
+            response = TestClient(app).get('/api/v1/environment/air-quality')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['stale'])
+        self.assertEqual(response.json()['freshness'], 'stale')
+
     def test_unavailable(self):
         with patch('backend.app.routers.environment.service.get', return_value={'status':'unavailable','pollutants':{}}):
             response = TestClient(app).get('/api/v1/environment/air-quality')

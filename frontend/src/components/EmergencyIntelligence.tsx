@@ -43,7 +43,7 @@ export default function EmergencyIntelligence(){
    const i=d.times.findIndex((t:string)=>Date.parse(t)<=now&&now-Date.parse(t)<3600000)
    const v=d.pollutants.pm2_5[i]
    if(i<0||typeof v!=='number'||!Number.isFinite(v)||v<0)throw Error('No current modeled value')
-   setAirContext('Modeled PM2.5: '+v.toFixed(1)+' μg/m³ · '+d.times[i]+' · Open-Meteo / CAMS global')
+   setAirContext('Modeled PM2.5: '+v.toFixed(1)+' μg/m³ · '+d.times[i]+' · Open-Meteo / CAMS global'+(d.stale?' · stale cache':''))
   }catch{setAirContext('Current modeled air quality unavailable')}
  }
  const [filter,setFilter]=useState('All')

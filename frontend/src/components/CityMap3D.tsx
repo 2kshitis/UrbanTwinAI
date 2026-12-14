@@ -154,7 +154,7 @@ export default function CityMap3D() {
     const controller = new AbortController()
     fetch('/api/v1/environment/air-quality',{signal:controller.signal}).then(async response => {
       if (!response.ok) throw new Error('Unavailable')
-      const p = await response.json() as {status:string; times:string[]; unit:string; pollutants:Record<string,(number|null)[]>}
+      const p = await response.json() as {status:string; stale?:boolean; times:string[]; unit:string; pollutants:Record<string,(number|null)[]>}
       if (p.status !== 'available' || !Array.isArray(p.times) || !p.times.length || !p.pollutants || typeof p.unit !== 'string') throw new Error('Invalid data')
       const frames = p.times.map((time,index)=>{
         const values:Record<string,number|null> = {}
@@ -167,7 +167,7 @@ export default function CityMap3D() {
       if (!frames.length) throw new Error('Invalid times')
       const now = Date.now()
       const nearest = frames.reduce((best,frame,index)=>Math.abs(Date.parse(frame.time)-now)<Math.abs(Date.parse(frames[best].time)-now)?index:best,0)
-      if (!controller.signal.aborted) {setEnvironmentIndex(nearest);setEnvironment({unit:p.unit,frames});setEnvironmentStatus('Regional model available')}
+      if (!controller.signal.aborted) {setEnvironmentIndex(nearest);setEnvironment({unit:p.unit,frames});setEnvironmentStatus(p.stale ? 'Regional model available · stale cached data' : 'Regional model available')}
     }).catch(()=>{if(!controller.signal.aborted){setEnvironment(null);setEnvironmentStatus('Environmental data unavailable')}})
     return ()=>controller.abort()
   },[showEnvironment])

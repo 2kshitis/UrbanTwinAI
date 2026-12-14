@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import './EnvironmentalIntelligence.css'
 
 const fields = [['pm2_5','PM2.5'],['pm10','PM10'],['carbon_monoxide','CO'],['nitrogen_dioxide','NO₂'],['sulphur_dioxide','SO₂'],['ozone','O₃']]
-type Payload = { status: string; retrieved_at: string; latitude: number; longitude: number; times: string[]; pollutants: Record<string, (number | null)[]>; unit: string }
+type Payload = { status: string; stale?: boolean; retrieved_at: string; latitude: number; longitude: number; times: string[]; pollutants: Record<string, (number | null)[]>; unit: string }
 
 export default function EnvironmentalIntelligence() {
   const [data,setData] = useState<Payload|null>(null)
@@ -19,7 +19,7 @@ export default function EnvironmentalIntelligence() {
       if (controller.signal.aborted) return
       const now = Date.now()
       const index = p.times.reduce((best,t,i) => Math.abs(Date.parse(t)-now)<Math.abs(Date.parse(p.times[best])-now)?i:best,0)
-      setHour(index); setData(p); setStatus('Available')
+      setHour(index); setData(p); setStatus(p.stale ? 'Showing cached modeled concentrations; provider refresh failed.' : 'Available')
     }).catch(() => { if (!controller.signal.aborted) setStatus('Environmental data unavailable. Try again later.') })
     return () => controller.abort()
   },[refresh])
@@ -30,7 +30,7 @@ export default function EnvironmentalIntelligence() {
     <div className="panel-heading"><div><h2>Environmental intelligence</h2><p>Nagpur regional air quality · Modeled concentrations</p></div><button className="environment-refresh" onClick={()=>{setStatus('Loading modeled concentrations…');setData(null);setRefresh(n=>n+1)}}>Refresh data</button></div>
     <p className="environment-note">Open-Meteo / CAMS global · Approx. 45 km model resolution. Not ground-station observations, street-level estimates or Indian AQI.</p>
     <p role="status">{status}</p>
-    {data && <><p>Retrieved: {format(data.retrieved_at)} IST · Model initialization time unavailable · Grid: {data.latitude.toFixed(2)}, {data.longitude.toFixed(2)}</p>
+    {data && <><p>Retrieved: {format(data.retrieved_at)} IST{data.stale ? ' · stale cache' : ''} · Model initialization time unavailable · Grid: {data.latitude.toFixed(2)}, {data.longitude.toFixed(2)}</p>
     <label>Valid time (IST) <select value={hour} onChange={e=>setHour(Number(e.target.value))}>{data.times.map((t,i)=><option key={t} value={i}>{format(t)}</option>)}</select></label>
     <div className="environment-metrics">{fields.map(([key,label])=><button key={key} aria-pressed={field===key} onClick={()=>setField(key)}><span>{label}</span><strong>{data.pollutants[key]?.[hour]?.toFixed(1)??'Unavailable'}</strong><small>{data.unit}</small></button>)}</div>
     <h3>{fields.find(f=>f[0]===field)?.[1]} hourly modeled concentrations</h3>
