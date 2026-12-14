@@ -76,6 +76,8 @@ python simulation/traffic/scripts/audit_survey_coverage.py
 
 This screening script measures point-to-LineString distances in a local equirectangular projection and prints the current network bounds. Its proximity results do not establish that the same surveyed approach or direction is represented by a mapped edge. It does not change the road network, traffic demand, or model.
 
+A point-to-segment scan of the current 2,811-road GeoJSON against the 25 coordinate rows found two sites within 50 m: Mayo Square (about 6.2 m; CTVC available) and Jhansi Rani Square (2) (about 1.8 m; spot-speed only, no CTVC). Mhalgi Nagar Square is about 3.51 km from the nearest mapped road. Thus only one CTVC location is directly close to this network; the other CTVC-flagged locations in the coordinate inventory fall outside the 50 m screen. These are geographic proximity results, not validation of the simulated approach or direction.
+
 ## Configured road-speed audit
 
 A read-only audit of `frontend/public/data/traffic_roads.geojson` found 2,811 mapped road segments. The exported `speed_limit_kmh` field is treated as a configured reference speed for review, not as a verified legal or observed speed.
