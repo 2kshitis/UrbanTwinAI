@@ -88,6 +88,14 @@ Sources: [Table 3.1](https://www.inai.ai/img/docs/iraste-nagpur/iRASATE-Detailed
 
 These are historical survey summaries, not a downloadable interval feed. The 12-hour totals and two aggregate peak-hour values may support a coarse demand-plausibility check after the source tables are extracted and their site coverage and counting denominators are checked. They do not provide five-minute observations, direction-specific road-segment speeds, or independent validation of the five-minute forecast.
 
+## Local intersection field dataset for future expansion
+
+The open-access PLOS ONE supporting spreadsheet publishes 26 observed signal-cycle rows for Approach 1 at Mhalgi Nagar Square during the 10:00–11:00 AM peak period. Each row reports approach demand in vehicles per hour and average delay in seconds per passenger-car equivalent. The signal cycle is 125 seconds, with 32 seconds of green for the selected approach. The source does not provide per-cycle wall-clock timestamps or raw vehicle counts.
+
+The extracted rows are preserved in [`mhalgi_nagar_approach1_field_cycles.csv`](../simulation/traffic/data/external/mhalgi_nagar_approach1_field_cycles.csv), with field definitions and attribution in its [README](../simulation/traffic/data/external/README.md). The iRASTE Nagpur report lists the site at 21.10766° N, 79.11961° E (Table 4.4, [PDF page 105](https://www.inai.ai/img/docs/iraste-nagpur/iRASATE-Detailed-Report.pdf#page=105)). That point lies outside the current traffic GeoJSON extent (79.049196–79.114818° E, 21.130595–21.164306° N); its nearest mapped vertex is approximately 3.5 km away. It therefore cannot be joined to the current network as a segment-level validation target. Treat it as a reference for a future network-coverage expansion and local intersection calibration only.
+
+Source: [Mattungal and Vanajakshi, PLOS ONE (2025)](https://doi.org/10.1371/journal.pone.0319325), [supporting spreadsheet](https://doi.org/10.1371/journal.pone.0319325.s001). The article is open access under CC BY.
+
 ## Future Calibration
 
 - Obtain timestamped road-level traffic observations.
