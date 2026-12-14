@@ -34,7 +34,7 @@ python simulation/traffic/scripts/audit_candidate_network.py \
 
 The report prints the nearest road-segment distance to Mhalgi Nagar Square for both networks, nearest OSM way IDs, shared OSM way/node counts, and any missing way-node references. An optional `--output report.json` writes a new JSON report without overwriting an existing file. The distance is a local equirectangular screen in metres.
 
-Treat this as a coverage and identifier check only. Shared OSM IDs do not prove that the converted SUMO network is connected, and a nearby road does not establish the surveyed approach or direction. Inspect junctions and routes separately before considering a candidate SUMO conversion.
+Treat this as a coverage and identifier check only. Shared OSM IDs do not prove that the converted SUMO network is connected, and a nearby road does not establish the surveyed approach or direction. For a converted candidate, use the [directed route validation guide](SUMO_CANDIDATE_ROUTE_VALIDATION.md) to check edge references and legal consecutive turns. Neither audit establishes signal calibration.
 
 ## Candidate review, 2026-12-14
 

@@ -69,7 +69,7 @@ jobs:
         run: python -m compileall -q backend ai_engine tests
 
       - name: Run candidate connectivity unit tests
-        run: python -m unittest discover -s simulation/traffic/scripts -p test_audit_candidate_connectivity.py -v
+        run: python -m unittest discover -s simulation/traffic/scripts -p 'test_audit_candidate_*.py' -v
 
       - name: Run backend regression tests
         run: |
