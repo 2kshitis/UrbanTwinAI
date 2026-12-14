@@ -50,6 +50,7 @@ type Performance = {
   test_records?: number
   model?: string
   seed?: number
+  real_world_validated?: boolean
   overall?: { records: number; candidate: { accuracy: number; macro_f1: number }; persistence: { accuracy: number; macro_f1: number } }
   lightgbm?: {
     accuracy: number
@@ -545,6 +546,8 @@ export default function PredictiveTraffic() {
             Evaluated on {
               (performance?.overall?.records ?? performance?.test_records)?.toLocaleString() ?? '—'
             } simulated observations with known future targets.
+            {performance?.real_world_validated === false &&
+              ' This held-out SUMO evaluation has not been validated against live traffic.'}
           </p>
         </div>
       </div>
