@@ -14,7 +14,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r backend/requirements.txt pytest
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            backend/requirements.txt
+      - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest -q tests/test_agentic_contracts.py tests/test_agentic_adapters.py tests/test_agentic_coordinator.py tests/test_agentic_api.py tests/test_multi_agent.py
 
   frontend:

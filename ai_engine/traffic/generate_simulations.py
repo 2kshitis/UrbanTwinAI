@@ -4,8 +4,8 @@ import os
 import sys
 import sysconfig
 import xml.etree.ElementTree as ET
-import defusedxml.ElementTree as SafeET
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import time
@@ -19,17 +19,13 @@ SUMO_HOME = Path(sysconfig.get_path("purelib")) / "sumo"
 RANDOM_TRIPS = SUMO_HOME / "tools/randomTrips.py"
 SUMO_BINARY = SUMO_HOME / "bin/sumo"
 
-os.environ["SUMO_HOME"] = str(SUMO_HOME)
-
-for required in [
-    RANDOM_TRIPS,
-    SUMO_BINARY,
-    SUMO_HOME / "bin/duarouter"
-]:
-    if not required.is_file():
-        raise FileNotFoundError(
-            f"Required SUMO component missing: {required}"
-        )
+def validate_sumo_installation():
+    """Check the SUMO installation when running, not when importing helpers."""
+    required = [RANDOM_TRIPS, SUMO_BINARY, SUMO_HOME / "bin/duarouter"]
+    missing = [path for path in required if not path.is_file()]
+    if missing:
+        paths = ", ".join(str(path) for path in missing)
+        raise FileNotFoundError(f"Required SUMO component(s) missing: {paths}")
 
 DURATION = 14400
 
@@ -45,11 +41,14 @@ SCENARIOS = {
 
 def run_command(command, log_file):
     with log_file.open("w") as log:
+        environment = os.environ.copy()
+        environment["SUMO_HOME"] = str(SUMO_HOME)
         subprocess.run(
             [str(item) for item in command],
             stdout=log,
             stderr=subprocess.STDOUT,
-            check=True
+            check=True,
+            env=environment,
         )
 
 
@@ -122,6 +121,7 @@ def generate(name, period, seed, duration):
     intervals = 0
     records = 0
 
+    import defusedxml.ElementTree as SafeET
     for _, element in SafeET.iterparse(metrics, events=("end",)):
         if element.tag == "edge":
             records += 1
@@ -153,6 +153,20 @@ def generate(name, period, seed, duration):
     print("Runtime:", metadata["runtime_seconds"], "seconds", flush=True)
 
 
+def run_scenarios(selected, seed, duration, workers=1):
+    """Run independent scenarios sequentially or with a bounded thread pool."""
+    jobs = [(name, period, seed, duration) for name, period in selected]
+    if workers == 1:
+        for job in jobs:
+            generate(*job)
+        return
+
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        futures = [executor.submit(generate, *job) for job in jobs]
+        for future in futures:
+            future.result()
+
+
 def main():
     global NETWORK, OUTPUT
     parser = argparse.ArgumentParser()
@@ -165,6 +179,10 @@ def main():
 
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--duration", type=int, default=DURATION)
+    parser.add_argument(
+        "--workers", type=int, default=1,
+        help="Concurrent independent scenarios (1–4); keep at 1 on memory-limited machines",
+    )
 
     parser.add_argument('--network', type=Path, default=NETWORK)
     parser.add_argument('--output', type=Path, default=OUTPUT)
@@ -177,6 +195,11 @@ def main():
     if args.duration <= 0:
         parser.error("Duration must be positive")
 
+    if not 1 <= args.workers <= 4:
+        parser.error("--workers must be between 1 and 4")
+
+    validate_sumo_installation()
+
     selected = (
         SCENARIOS.items()
         if args.scenario == "all"
@@ -186,8 +209,7 @@ def main():
     print("UrbanTwinAI Simulation Generator")
     print("=" * 45)
 
-    for name, period in selected:
-        generate(name, period, args.seed, args.duration)
+    run_scenarios(selected, args.seed, args.duration, args.workers)
 
     print("\nAll selected simulations completed.")
 
