@@ -17,3 +17,12 @@ The selected approach had a 32-second green phase. The iRASTE Nagpur report list
 - The article is open access under CC BY. Credit the authors and source when reusing this extract.
 
 This is a direct transcription of the study's supporting spreadsheet. No timestamps or per-cycle counts have been inferred.
+
+
+The report's full survey-location coordinate inventory and survey flags are in [`iraste_survey_locations.csv`](iraste_survey_locations.csv). Recompute nearest-road coverage against the current traffic network with:
+
+```bash
+python simulation/traffic/scripts/audit_survey_coverage.py
+```
+
+The audit uses local point-to-LineString distances and reports 10 m, 25 m, and 50 m proximity counts. Proximity is only a screening result; it does not prove the surveyed approach is represented by the matched edge.

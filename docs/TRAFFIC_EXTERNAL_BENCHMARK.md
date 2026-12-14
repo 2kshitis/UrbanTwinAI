@@ -66,6 +66,16 @@ from Nagpur.
 - The model has not been validated against real-world
   five-minute forecasting targets.
 
+## Reproducible survey-location coverage audit
+
+The coordinate inventory in [`iraste_survey_locations.csv`](../simulation/traffic/data/external/iraste_survey_locations.csv) transcribes the 25 survey-location rows and CTVC/PVC/spot-speed flags in iRASTE Table 4.4 ([PDF page 105](https://www.inai.ai/img/docs/iraste-nagpur/iRASATE-Detailed-Report.pdf#page=105)). Recompute each location's nearest road and 10 m, 25 m, and 50 m proximity counts with:
+
+```bash
+python simulation/traffic/scripts/audit_survey_coverage.py
+```
+
+This screening script measures point-to-LineString distances in a local equirectangular projection and prints the current network bounds. Its proximity results do not establish that the same surveyed approach or direction is represented by a mapped edge. It does not change the road network, traffic demand, or model.
+
 ## Configured road-speed audit
 
 A read-only audit of `frontend/public/data/traffic_roads.geojson` found 2,811 mapped road segments. The exported `speed_limit_kmh` field is treated as a configured reference speed for review, not as a verified legal or observed speed.

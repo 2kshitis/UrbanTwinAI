@@ -1,0 +1,26 @@
+survey_id,location,latitude,longitude,road_section_type,ctvc,pvc,spot_speed
+1,Telephone Exchange to C A road,21.1487,79.12154,Midblock,true,true,true
+2,"Maruti Seva Square, Kamptee Road",21.18391,79.11693,Intersection,true,true,true
+3,Prakash High School,21.14944,79.16056,Midblock,true,true,true
+4,Juni Pardi Naka Chowk,21.15139,79.14889,Intersection,true,true,true
+5,Chhatrapati Square,21.11083,79.07011,Intersection,true,true,true
+6,Dongargaon,20.98047,79.02711,Midblock,true,true,true
+7,Rajiv Nagar intersection,21.10365,78.99068,Intersection,true,true,true
+9,Wadhmanna,21.14072,78.95026,Intersection,true,true,true
+12,Khandghav Turning,21.15621,79.00116,Intersection,true,true,true
+14,NEERI Point,21.11933,79.0684,Intersection,true,true,true
+15,Jhansi Rani Square (2),21.14124,79.08029,Intersection,false,false,true
+17,Ravi Nagar,21.14744,79.0562,Intersection,true,true,true
+18,Jinga Bai takli to Zhanda Chowk,21.18761,79.07888,Intersection,true,true,true
+19,Pagalkhana Square to Mankapur Square,21.17908,79.07912,Midblock,false,false,true
+20,Ayyappa Mandir to Gorewada Square,21.18733,79.06241,Midblock,false,false,true
+22,Auto HUB to Toll Naka,21.15352,79.00419,Intersection,true,true,true
+23,Gittikhadan to Dinshaw,21.17656,79.05564,Midblock,false,false,true
+24,New Toll Naka to Toll Naka,21.1864,79.04997,Intersection,false,false,true
+25,Gorewada to Toll Naka,21.18361,79.03417,Intersection,true,true,true
+26,Mayo Square,21.15317,79.09403,Intersection,true,true,true
+28,Mhalgi Nagar Square,21.10766,79.11961,Intersection,true,true,true
+32,Chinchbhavan Square,21.0675,79.05833,Intersection,true,true,true
+33,Kharbi Chowk,21.12425,79.13848,Intersection,true,true,true
+36,Chikli Square,21.1623,79.14106,Intersection,true,true,true
+37,"Maruti Seva Square, Amravati Road",21.15271,79.02068,Intersection,true,true,true
