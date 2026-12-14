@@ -88,6 +88,8 @@ jobs:
           print(json.dumps(result,indent=2))
           Path('fresh-evaluation.json').write_text(json.dumps(result,indent=2))
           PY
+      - name: Gate model against held-out persistence and scenarios
+        run: python -m ai_engine.traffic.quality_gate fresh-evaluation.json
       - uses: actions/upload-artifact@v4
         with:
           name: compact-final-evaluation
