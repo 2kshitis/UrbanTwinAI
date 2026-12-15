@@ -71,6 +71,13 @@ jobs:
       - name: Run candidate connectivity unit tests
         run: python -m unittest discover -s simulation/traffic/scripts -p 'test_audit_candidate_*.py' -v
 
+      - name: Audit tracked baseline SUMO routes
+        run: >-
+          python simulation/traffic/scripts/audit_candidate_sumo_routes.py
+          simulation/traffic/network/nagpur.net.xml
+          simulation/traffic/routes/baseline.rou.xml
+          --expected-vehicles 1800
+
       - name: Run backend regression tests
         run: |
           python -m pytest -v \
