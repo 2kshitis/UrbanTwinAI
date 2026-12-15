@@ -105,3 +105,15 @@ Benchmark scripts are available in:
 Original benchmark evidence is preserved in:
 
 - docs/benchmarks/traffic/
+
+## Low-volume production smoke check
+
+A bounded check against the live Render deployment was run on December 15, 2026. Two concurrent workers made 12 read-only forecast requests in total, with one request for each of the six scenarios per worker at minute 60. No retries were made.
+
+- HTTP 200 and a ready forecast payload: 12 of 12
+- Total elapsed time: 68.379 seconds
+- Mean per-request latency: 11.395 seconds
+- P95 per-request latency: 41.929 seconds
+
+The two afternoon requests were about 41.9 seconds each. The other ten were about 4.5–5.7 seconds. This small run is a smoke check only. It does not measure service capacity or establish representative production performance. Public load testing remains pending.
+
