@@ -73,6 +73,57 @@ def test_gate_rejects_class_scores_inconsistent_with_confusion_matrix():
     assert any("overall class 1 precision disagrees" in failure for failure in result["failures"])
 
 
+def _refresh_candidate_metrics_from_confusion_matrix(section):
+    matrix = section["confusion_matrix"]
+    row_totals = [sum(row) for row in matrix]
+    column_totals = [sum(matrix[row][column] for row in range(4)) for column in range(4)]
+    total = sum(row_totals)
+    class_metrics = []
+    for label in range(4):
+        tp = matrix[label][label]
+        precision = tp / column_totals[label] if column_totals[label] else 0.0
+        recall = tp / row_totals[label] if row_totals[label] else 0.0
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        section["class_report"][str(label)] = {
+            "precision": precision,
+            "recall": recall,
+            "f1-score": f1,
+            "support": row_totals[label],
+        }
+        class_metrics.append((precision, recall, f1))
+    accuracy = sum(matrix[label][label] for label in range(4)) / total
+    macro_precision = sum(item[0] for item in class_metrics) / 4
+    macro_recall = sum(item[1] for item in class_metrics) / 4
+    macro_f1 = sum(item[2] for item in class_metrics) / 4
+    supported_recalls = [
+        class_metrics[label][1] for label in range(4) if row_totals[label] > 0
+    ]
+    section["candidate"].update({
+        "accuracy": accuracy,
+        "macro_f1": macro_f1,
+        "balanced_accuracy": sum(supported_recalls) / len(supported_recalls),
+    })
+    section["class_report"]["accuracy"] = accuracy
+    section["class_report"]["macro avg"] = {
+        "precision": macro_precision,
+        "recall": macro_recall,
+        "f1-score": macro_f1,
+    }
+
+
+def test_gate_rejects_scenario_confusion_matrices_that_do_not_aggregate_to_overall():
+    report = copy.deepcopy(current_evaluation())
+    matrix = report["scenarios"]["afternoon"]["confusion_matrix"]
+    matrix[0][0] -= 1
+    matrix[0][1] += 1
+    _refresh_candidate_metrics_from_confusion_matrix(report["scenarios"]["afternoon"])
+
+    result = evaluate_promotion(report)
+
+    assert result["status"] == "failed"
+    assert "scenario confusion matrices do not sum to overall confusion matrix" in result["failures"]
+
+
 def test_gate_rejects_scenario_counts_that_do_not_sum_to_overall():
     report = copy.deepcopy(current_evaluation())
     report["scenarios"]["night"]["records"] -= 1

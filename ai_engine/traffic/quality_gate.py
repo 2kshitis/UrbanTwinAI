@@ -44,6 +44,15 @@ def _matches(value: Any, expected: float) -> bool:
     return _valid_metric(value) and abs(value - expected) <= 1e-6
 
 
+def _valid_confusion_matrix(matrix: Any) -> bool:
+    return (
+        isinstance(matrix, list)
+        and len(matrix) == 4
+        and all(isinstance(row, list) and len(row) == 4 for row in matrix)
+        and all(_valid_count(value) for row in matrix for value in row)
+    )
+
+
 def _audit_evaluation_section(
     name: str,
     section: dict[str, Any],
@@ -56,12 +65,7 @@ def _audit_evaluation_section(
         section_failures.append(f"{name} record count is missing or invalid")
 
     matrix = section.get("confusion_matrix")
-    if (
-        not isinstance(matrix, list)
-        or len(matrix) != 4
-        or any(not isinstance(row, list) or len(row) != 4 for row in matrix)
-        or any(not _valid_count(value) for row in matrix for value in row)
-    ):
+    if not _valid_confusion_matrix(matrix):
         section_failures.append(f"{name} confusion matrix is missing or invalid")
         failures.extend(section_failures)
         return False
@@ -256,6 +260,29 @@ def evaluate_promotion(report: dict[str, Any]) -> dict[str, Any]:
         })
         if not passed:
             failures.append(f"{scenario} macro-F1 regresses beyond tolerance")
+
+    scenario_matrices = [
+        scenarios.get(name, {}).get("confusion_matrix")
+        for name in REQUIRED_SCENARIOS
+        if isinstance(scenarios.get(name), dict)
+    ]
+    overall_matrix = overall.get("confusion_matrix") if isinstance(overall, dict) else None
+    if (
+        len(scenario_matrices) == len(REQUIRED_SCENARIOS)
+        and _valid_confusion_matrix(overall_matrix)
+        and all(_valid_confusion_matrix(matrix) for matrix in scenario_matrices)
+    ):
+        scenario_matrix_total = [
+            [
+                sum(matrix[row][column] for matrix in scenario_matrices)
+                for column in range(4)
+            ]
+            for row in range(4)
+        ]
+        if scenario_matrix_total != overall_matrix:
+            failures.append(
+                "scenario confusion matrices do not sum to overall confusion matrix"
+            )
 
     if isinstance(overall, dict) and isinstance(scenarios, dict):
         overall_records = overall.get("records")
