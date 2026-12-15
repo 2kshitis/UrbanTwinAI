@@ -117,3 +117,4 @@ A bounded check against the live Render deployment was run on December 15, 2026.
 
 The two afternoon requests were about 41.9 seconds each. The other ten were about 4.5–5.7 seconds. This small run is a smoke check only. It does not measure service capacity or establish representative production performance. Public load testing remains pending.
 
+Render app logs show the forecast instance completed application startup at 14:39:22.546 UTC. The two afternoon responses completed at 14:39:27.742 UTC, and subsequent scenario responses completed about five seconds apart. This timing is consistent with the long client wait being mostly service startup or wake-up time. The logs do not record request arrival times or phase-level timings, so the startup delay cannot be quantified separately from forecast execution. The live result should not be treated as evidence that the afternoon model inference itself takes 42 seconds.
