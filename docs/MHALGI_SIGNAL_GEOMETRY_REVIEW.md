@@ -8,7 +8,7 @@ This review checks whether the four approaches in the published Mhalgi Nagar stu
 
 Figure 1 in Mattungal and Vanajakshi (2025) depicts a four-approach junction where a cross street meets Ring Road. In the figure, Approach 1 is the northeast arm of Ring Road, Approach 3 is the southwest arm, Approach 4 is the northwest cross-street arm, and Approach 2 is the southeast cross-street arm. The paper describes a four-legged, at-grade intersection.
 
-The paper reports a 125-second fixed-time signal cycle. Green durations for Approaches 1 through 4 are 32, 25, 35, and 25 seconds. These greens total 117 seconds, leaving 8 seconds of the cycle unaccounted for in the published timing summary. The source does not specify how that remainder is divided among yellow, all-red, or other lost time. Do not assign it to SUMO phases without additional evidence.
+The paper reports a 125-second fixed-time signal cycle and green durations of 32, 25, 35, and 25 seconds for Approaches 1 through 4. The reported greens sum to 117 seconds. The article does not provide the phase sequence, concurrent movements, or intergreen plan, so the 8-second numerical difference cannot be assigned to yellow, all-red, or other lost time. Do not infer a SUMO phase plan from these values alone.
 
 The PLOS supporting workbook includes Approach 1 field demand and delay observations and the signal-control summary. It does not provide surveyed stop-line coordinates or a georeferenced phase-to-movement map.
 
