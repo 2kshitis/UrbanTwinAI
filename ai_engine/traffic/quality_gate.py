@@ -29,6 +29,126 @@ def _valid_metric(value: Any) -> bool:
     )
 
 
+
+def _valid_count(value: Any) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0
+        and float(value).is_integer()
+    )
+
+
+def _matches(value: Any, expected: float) -> bool:
+    return _valid_metric(value) and abs(value - expected) <= 1e-6
+
+
+def _audit_evaluation_section(
+    name: str,
+    section: dict[str, Any],
+    failures: list[str],
+) -> bool:
+    """Check that summarized classification metrics agree with their confusion matrix."""
+    section_failures: list[str] = []
+    records = section.get("records")
+    if not _valid_count(records) or records <= 0:
+        section_failures.append(f"{name} record count is missing or invalid")
+
+    matrix = section.get("confusion_matrix")
+    if (
+        not isinstance(matrix, list)
+        or len(matrix) != 4
+        or any(not isinstance(row, list) or len(row) != 4 for row in matrix)
+        or any(not _valid_count(value) for row in matrix for value in row)
+    ):
+        section_failures.append(f"{name} confusion matrix is missing or invalid")
+        failures.extend(section_failures)
+        return False
+
+    row_totals = [sum(row) for row in matrix]
+    column_totals = [sum(matrix[row][column] for row in range(4)) for column in range(4)]
+    total = sum(row_totals)
+    if _valid_count(records) and total != records:
+        section_failures.append(f"{name} confusion matrix total does not match records")
+
+    class_report = section.get("class_report")
+    if not isinstance(class_report, dict):
+        section_failures.append(f"{name} class report is missing or invalid")
+        failures.extend(section_failures)
+        return False
+
+    candidate = section.get("candidate", section)
+    if not isinstance(candidate, dict):
+        section_failures.append(f"{name} candidate metrics are invalid")
+        failures.extend(section_failures)
+        return False
+
+    class_f1: list[float] = []
+    class_precision: list[float] = []
+    class_recall: list[float] = []
+    for label in range(4):
+        key = str(label)
+        metrics = class_report.get(key)
+        if not isinstance(metrics, dict):
+            section_failures.append(f"{name} class report is missing label {key}")
+            continue
+
+        tp = matrix[label][label]
+        support = row_totals[label]
+        predicted = column_totals[label]
+        precision = tp / predicted if predicted else 0.0
+        recall = tp / support if support else 0.0
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+
+        if not _valid_count(metrics.get("support")) or metrics["support"] != support:
+            section_failures.append(f"{name} class {key} support disagrees with confusion matrix")
+        for metric, expected in (
+            ("precision", precision),
+            ("recall", recall),
+            ("f1-score", f1),
+        ):
+            if not _matches(metrics.get(metric), expected):
+                section_failures.append(f"{name} class {key} {metric} disagrees with confusion matrix")
+
+        class_precision.append(precision)
+        class_recall.append(recall)
+        class_f1.append(f1)
+
+    if len(class_f1) == 4:
+        accuracy = sum(matrix[label][label] for label in range(4)) / total if total else 0.0
+        macro_f1 = sum(class_f1) / 4
+        supported_recalls = [
+            recall for recall, support in zip(class_recall, row_totals)
+            if support > 0
+        ]
+        balanced_accuracy = (
+            sum(supported_recalls) / len(supported_recalls)
+            if supported_recalls else 0.0
+        )
+        macro_recall = sum(class_recall) / 4
+        for metric, expected in (
+            ("accuracy", accuracy),
+            ("macro_f1", macro_f1),
+            ("balanced_accuracy", balanced_accuracy),
+        ):
+            if not _matches(candidate.get(metric), expected):
+                section_failures.append(f"{name} candidate {metric} disagrees with confusion matrix")
+
+        macro_report = class_report.get("macro avg")
+        if isinstance(macro_report, dict):
+            for metric, expected in (
+                ("precision", sum(class_precision) / 4),
+                ("recall", macro_recall),
+                ("f1-score", macro_f1),
+            ):
+                if not _matches(macro_report.get(metric), expected):
+                    section_failures.append(f"{name} macro average {metric} disagrees with confusion matrix")
+
+    failures.extend(section_failures)
+    return not section_failures
+
+
 def evaluate_promotion(report: dict[str, Any]) -> dict[str, Any]:
     """Require a global gain and prevent material scenario-level macro-F1 regression.
 
@@ -42,6 +162,15 @@ def evaluate_promotion(report: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(overall, dict):
         failures.append("overall metrics are missing")
         overall = {}
+    else:
+        integrity_failures: list[str] = []
+        integrity_passed = _audit_evaluation_section("overall", overall, integrity_failures)
+        checks.append({
+            "name": "evaluation_metrics_match_confusion_matrix",
+            "section": "overall",
+            "passed": integrity_passed,
+        })
+        failures.extend(integrity_failures)
 
     candidate = overall.get("candidate", {})
     persistence = overall.get("persistence", {})
@@ -94,6 +223,17 @@ def evaluate_promotion(report: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(metrics, dict):
             failures.append(f"{scenario} metrics are invalid")
             continue
+        integrity_failures = []
+        integrity_passed = _audit_evaluation_section(
+            scenario, metrics, integrity_failures
+        )
+        checks.append({
+            "name": "evaluation_metrics_match_confusion_matrix",
+            "section": scenario,
+            "passed": integrity_passed,
+        })
+        failures.extend(integrity_failures)
+
         scenario_candidate = metrics.get("candidate", {})
         scenario_persistence = metrics.get("persistence", {})
         if not isinstance(scenario_candidate, dict) or not isinstance(scenario_persistence, dict):
@@ -116,6 +256,18 @@ def evaluate_promotion(report: dict[str, Any]) -> dict[str, Any]:
         })
         if not passed:
             failures.append(f"{scenario} macro-F1 regresses beyond tolerance")
+
+    if isinstance(overall, dict) and isinstance(scenarios, dict):
+        overall_records = overall.get("records")
+        scenario_records = [scenarios[name].get("records") for name in REQUIRED_SCENARIOS
+                            if isinstance(scenarios.get(name), dict)]
+        if (
+            _valid_count(overall_records)
+            and len(scenario_records) == len(REQUIRED_SCENARIOS)
+            and all(_valid_count(value) for value in scenario_records)
+            and sum(scenario_records) != overall_records
+        ):
+            failures.append("scenario record totals do not match overall records")
 
     if report.get("real_world_validated") is not False:
         failures.append("report must preserve real_world_validated=false for this simulation-only gate")
