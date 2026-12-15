@@ -148,3 +148,16 @@ and JavaScript errors at five viewport widths.
 Full accessibility, visual map accuracy and real-world
 traffic forecasting accuracy are not established by
 these regression tests.
+
+## Latest regression validation
+
+Validated on December 15, 2026, on commit `98351c63823fcc95857321c0d3c009832aa92af6`.
+
+- Backend Python 3.12: 114 passed, with 1 deprecation warning.
+- Frontend ESLint, unit tests, TypeScript validation, and production build: passed.
+- Docker production build and startup: passed.
+- Browser regression suite: passed.
+- [GitHub Actions run 501](https://github.com/samyak1hub/UrbanTwinAI/actions/runs/49529254973).
+
+The warning is from Starlette's test client about using `httpx`. It did not fail the test run. This validation checks application behavior and does not establish real-world traffic forecasting accuracy.
+
