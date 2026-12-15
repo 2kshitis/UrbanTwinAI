@@ -1,5 +1,12 @@
 # UrbanTwinAI Traffic AI Model Card
 
+## Current Runtime Artifact
+
+The forecast API currently loads the Random Forest `2.0.0-candidate` package identified by `models/traffic/manifest.json`. Its seed-2027 evaluation covers 342,413 held-out SUMO records, with 83.06% accuracy, 67.12% Macro F1 and 68.86% balanced accuracy. The persistence baseline reports 81.94% accuracy, 63.68% Macro F1 and 64.06% balanced accuracy. The candidate passes the simulation-only scenario quality gate.
+
+The LightGBM 1.0 results below document the earlier seed-2026 independent test. They are a historical baseline, not metrics for the current Random Forest artifact. Neither model has established real-world forecasting accuracy.
+
+
 ## Model Information
 
 - Algorithm: LightGBM

@@ -11,6 +11,7 @@ deployment while preserving prediction correctness.
 - CPU allocation: 1 CPU
 - Memory limit: 512 MiB
 - Traffic model: LightGBM
+- These local v1.3-v1.5 benchmarks used the earlier LightGBM artifact. The current forecast API loads the Random Forest 2.0.0 candidate, so the benchmark timings do not establish that candidate's performance.
 - Forecast horizon: 5 minutes
 - Maximum tested concurrency: 10 workers
 
@@ -118,3 +119,18 @@ A bounded check against the live Render deployment was run on December 15, 2026.
 The two afternoon requests were about 41.9 seconds each. The other ten were about 4.5–5.7 seconds. This small run is a smoke check only. It does not measure service capacity or establish representative production performance. Public load testing remains pending.
 
 Render app logs show the forecast instance completed application startup at 14:39:22.546 UTC. The two afternoon responses completed at 14:39:27.742 UTC, and subsequent scenario responses completed about five seconds apart. This timing is consistent with the long client wait being mostly service startup or wake-up time. The logs do not record request arrival times or phase-level timings, so the startup delay cannot be quantified separately from forecast execution. The live result should not be treated as evidence that the afternoon model inference itself takes 42 seconds.
+
+### Warm sequential production check
+
+After refreshing the health endpoint on December 15, 2026, one browser session made one forecast request for each scenario at minute 60, sequentially. All six returned a ready payload. These browser timings include page navigation and accessibility snapshot overhead, so they are not server-only latency measurements.
+
+| Scenario | Browser-observed time | API `inference_ms` |
+|---|---:|---:|
+| early_morning | 3,576 ms | 56.43 ms |
+| morning_rush | 1,095 ms | 101.80 ms |
+| afternoon | 796 ms | 99.61 ms |
+| evening_rush | 943 ms | 98.91 ms |
+| night | 555 ms | 7.50 ms |
+| variable_demand | 632 ms | 8.55 ms |
+
+The first forecast took longer than the other five even though the health endpoint had just responded. The API's `inference_ms` measures the prediction step and does not include model loading, replay-frame loading, feature conversion or response serialization. This single sequential check helps separate those costs from prediction time, but it does not measure service capacity or representative production traffic.

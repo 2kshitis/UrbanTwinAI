@@ -55,7 +55,7 @@ The 3D explorer includes regional modeled air quality, pollutant trends, weather
 | Independent test Macro F1 | 70.46% |
 | Current CI validation | [GitHub Actions](https://github.com/samyak1hub/UrbanTwinAI/actions) |
 
-The live Mobility Command Centre displays a separate Random Forest candidate evaluation from [models/traffic/evaluation.json](models/traffic/evaluation.json). That artifact reports 342,413 records, 83.06% accuracy and 67.12% Macro F1. The headline figures above refer to the LightGBM independent test documented in the [traffic model card](docs/TRAFFIC_MODEL_CARD.md).
+The forecast API currently loads the Random Forest `2.0.0-candidate` from [models/traffic/manifest.json](models/traffic/manifest.json). Its seed-2027 evaluation covers 342,413 held-out SUMO records and reports 83.06% accuracy and 67.12% Macro F1, compared with 81.94% accuracy and 63.68% Macro F1 for persistence. The headline figures above are the earlier LightGBM independent test on seed 2026, so they describe a prior baseline rather than the current API artifact. Neither evaluation establishes real-world forecasting accuracy. See the [traffic model card](docs/TRAFFIC_MODEL_CARD.md) and [candidate quality gate](docs/TRAFFIC_MODEL_QUALITY_GATE.md).
 
 ## Performance Benchmarks
 

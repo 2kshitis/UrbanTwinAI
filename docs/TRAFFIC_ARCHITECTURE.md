@@ -12,7 +12,7 @@ flowchart TD
     B --> C[Traffic Dataset]
     C --> D[Feature Engineering]
     D --> E[Model Training]
-    E --> F[LightGBM Model]
+    E --> F[Random Forest 2.0 Candidate]
     C --> G[Replay Dataset]
     G --> H[Parquet Storage]
     F --> I[Inference Engine]
@@ -34,7 +34,7 @@ flowchart TD
 
 ## AI Layer
 
-- LightGBM classification model
+- Random Forest 2.0 candidate loaded from the traffic model manifest
 - 56 input features
 - Five-minute forecast horizon
 - Four congestion classes
