@@ -7,7 +7,15 @@ The forecast API currently loads the Random Forest `2.0.0-candidate` package ide
 The LightGBM 1.0 results below document the earlier seed-2026 independent test. They are a historical baseline, not metrics for the current Random Forest artifact. Neither model has established real-world forecasting accuracy.
 
 
-## Model Information
+## Candidate Selection Evidence
+
+The current compact RF artifact is `rf_60_14`. It was trained on seed 123 and selected using the seed-42 validation split. In the compact selection run, it scored 82.15% accuracy and 66.58% Macro F1. The LightGBM model trained in the same calibrated training pipeline scored 80.97% accuracy and 65.66% Macro F1 on that validation split.
+
+The RF search evaluated four tree configurations and selected `rf_60_14` for the highest validation Macro F1 among configurations with peak RSS at or below 320 MiB and Macro F1 at or above 65.97%. Its stress-check peak RSS was 299.67 MiB. Since the RF configuration was chosen using this validation split, these results include selection bias and are not an independent RF-versus-LightGBM test. The seed-2027 evaluation above checks the RF candidate against persistence only. LightGBM was not evaluated on that same seed-2027 holdout.
+
+Sources: [compact model selection run](https://github.com/samyak1hub/UrbanTwinAI/actions/runs/47097681145) and [calibrated training run](https://github.com/samyak1hub/UrbanTwinAI/actions/runs/47093149249).
+
+## Historical LightGBM Baseline
 
 - Algorithm: LightGBM
 - Model version: 1.0.0
