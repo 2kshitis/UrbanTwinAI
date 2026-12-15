@@ -1,4 +1,4 @@
-import { solarPosition } from './architecturalSolar'
+import { dateInputValueForTimeZone, solarPosition } from './architecturalSolar'
 import BuildingSearch from './BuildingSearch'
 import RooftopSolarScenario from './RooftopSolarScenario'
 import type { SearchBuilding } from './BuildingSearch'
@@ -98,7 +98,7 @@ export default function CityMap3D() {
   const [material, setMaterial] = useState<'height' | 'stone' | 'clay' | 'architectural' | 'solar'>('architectural')
   const [lighting, setLighting] = useState<'day' | 'warm' | 'soft' | 'solar'>('day')
   const [solarHour, setSolarHour] = useState(12)
-  const [solarDate, setSolarDate] = useState('2026-12-06')
+  const [solarDate, setSolarDate] = useState(() => dateInputValueForTimeZone('Asia/Kolkata'))
   const solar = useMemo(() => solarPosition(solarDate, solarHour), [solarDate, solarHour])
   const sunPath = useMemo(() => Array.from({length: 97}, (_, i) => solarPosition(solarDate, i / 4)), [solarDate])
   const [showShadows, setShowShadows] = useState(false)

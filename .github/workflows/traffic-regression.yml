@@ -119,6 +119,9 @@ jobs:
       - name: ESLint validation
         run: npm run lint
 
+      - name: Frontend unit tests
+        run: npm run test:unit
+
       - name: TypeScript validation
         run: npx tsc -b
 
