@@ -8,7 +8,7 @@ import hashlib
 import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 
 ENDPOINT = "https://overpass-api.de/api/interpreter"
@@ -21,6 +21,21 @@ def build_query(bbox):
         "[out:xml][timeout:180];"
         f'way["highway"]({south},{west},{north},{east});'
         "(._;>;);out body;"
+    )
+
+
+def parse_endpoint(value):
+    parsed = urlparse(value)
+    if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise argparse.ArgumentTypeError("endpoint must be an HTTPS Overpass API URL")
+    return value.rstrip("/")
+
+
+def build_request(endpoint, query, contact):
+    return Request(
+        endpoint,
+        data=urlencode({"data": query}).encode(),
+        headers={"User-Agent": f"UrbanTwinAI candidate network research ({contact})"},
     )
 
 
@@ -42,6 +57,12 @@ def main():
         help="Contact email for the Overpass API User-Agent",
     )
     parser.add_argument(
+        "--endpoint",
+        type=parse_endpoint,
+        default=ENDPOINT,
+        help="HTTPS Overpass API endpoint (default: %(default)s)",
+    )
+    parser.add_argument(
         "--bbox",
         nargs=4,
         type=float,
@@ -59,11 +80,7 @@ def main():
     bbox = parse_bbox(args.bbox)
 
     query = build_query(bbox)
-    request = Request(
-        ENDPOINT,
-        data=urlencode({"data": query}).encode(),
-        headers={"User-Agent": f"UrbanTwinAI candidate network research ({args.contact})"},
-    )
+    request = build_request(args.endpoint, query, args.contact)
     with urlopen(request, timeout=240) as response:
         raw = response.read(50_000_001)
     if len(raw) > 50_000_000:
@@ -83,7 +100,7 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     (output / "candidate.osm").write_bytes(raw)
     manifest = {
-        "source": ENDPOINT,
+        "source": args.endpoint,
         "license": "OpenStreetMap data is available under the ODbL",
         "attribution": "© OpenStreetMap contributors",
         "retrieved_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),

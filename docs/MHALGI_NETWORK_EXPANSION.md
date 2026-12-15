@@ -17,7 +17,7 @@ The default bounding box (south, west, north, east) spans the current traffic-ma
 - `candidate.osm`: the Overpass XML response with highway ways and referenced nodes.
 - `manifest.json`: the query bounds, retrieval time, source, feature counts, and SHA-256 digest.
 
-The script requires a new output directory and will not overwrite an existing directory. It does not run `netconvert`, edit `nagpur.osm` or `nagpur.net.xml`, update the frontend road GeoJSON, or change any simulation configuration. OSM is available under the Open Database License; retain the attribution recorded in the manifest.
+The script requires a new output directory and will not overwrite an existing directory. If the default Overpass instance is unavailable, pass `--endpoint https://<instance>/api/interpreter` to select another HTTPS instance. The selected endpoint is recorded in the manifest. Avoid repeated retries against an instance that is returning errors or throttling requests. The script does not run `netconvert`, edit `nagpur.osm` or `nagpur.net.xml`, update the frontend road GeoJSON, or change any simulation configuration. OSM is available under the Open Database License; retain the attribution recorded in the manifest.
 
 ## Review before any simulation use
 
