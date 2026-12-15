@@ -3,7 +3,11 @@ import argparse
 import unittest
 from urllib.parse import parse_qs
 
-from acquire_candidate_network import build_request, parse_endpoint
+from acquire_candidate_network import (
+    build_request,
+    parse_candidate_response,
+    parse_endpoint,
+)
 
 
 class EndpointTests(unittest.TestCase):
@@ -34,6 +38,31 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(request.full_url, "https://overpass.example/api/interpreter")
         self.assertIn("UrbanTwinAI candidate network research", request.get_header("User-agent"))
         self.assertIn("data", parse_qs(request.data.decode()))
+
+
+class ResponseTests(unittest.TestCase):
+    def test_parses_osm_roads_and_nodes(self):
+        raw = b'<osm><node id="1"/><way id="2"><tag k="highway" v="residential"/></way></osm>'
+
+        root, ways, nodes = parse_candidate_response(raw)
+
+        self.assertEqual(root.tag, "osm")
+        self.assertEqual(len(ways), 1)
+        self.assertEqual(len(nodes), 1)
+
+    def test_includes_overpass_remark_in_incomplete_response_error(self):
+        raw = b"<osm><remark>Query timed out in the server.</remark></osm>"
+
+        with self.assertRaisesRegex(ValueError, "Query timed out in the server"):
+            parse_candidate_response(raw)
+
+    def test_reports_non_osm_response_detail(self):
+        with self.assertRaisesRegex(ValueError, "quota limit"):
+            parse_candidate_response(b"<html>quota limit</html>")
+
+    def test_reports_invalid_xml(self):
+        with self.assertRaisesRegex(ValueError, "invalid XML"):
+            parse_candidate_response(b"<osm>")
 
 
 if __name__ == "__main__":

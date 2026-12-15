@@ -39,6 +39,37 @@ def build_request(endpoint, query, contact):
     )
 
 
+def parse_candidate_response(raw):
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        raise ValueError("Overpass returned invalid XML") from exc
+
+    if root.tag != "osm":
+        detail = " ".join("".join(root.itertext()).split())[:400]
+        suffix = f": {detail}" if detail else ""
+        raise ValueError(f"Overpass returned {root.tag!r} instead of OSM XML{suffix}")
+
+    remark = root.find("remark")
+    if remark is not None:
+        detail = " ".join("".join(remark.itertext()).split())[:400]
+        raise ValueError(
+            "Overpass reported an incomplete response: "
+            + (detail or "no diagnostic text")
+        )
+
+    ways = [
+        element
+        for element in root.findall("way")
+        if element.find("tag[@k='highway']") is not None
+    ]
+    nodes = root.findall("node")
+    if not ways or not nodes:
+        raise ValueError("OSM response contains no usable highway ways or nodes")
+
+    return root, ways, nodes
+
+
 def parse_bbox(values):
     if len(values) != 4:
         raise argparse.ArgumentTypeError("bbox needs south west north east")
@@ -86,13 +117,7 @@ def main():
     if len(raw) > 50_000_000:
         raise ValueError("Overpass response exceeds the 50 MB safety limit")
 
-    root = ET.fromstring(raw)
-    if root.tag != "osm" or root.find("remark") is not None:
-        raise ValueError("Overpass returned an incomplete or invalid OSM response")
-    ways = [element for element in root.findall("way") if element.find("tag[@k='highway']") is not None]
-    nodes = root.findall("node")
-    if not ways or not nodes:
-        raise ValueError("OSM response contains no usable highway ways or nodes")
+    _, ways, nodes = parse_candidate_response(raw)
 
     output = args.output.resolve()
     if output.exists():
