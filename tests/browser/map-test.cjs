@@ -192,6 +192,19 @@ const assert = require('node:assert/strict');
     for (const width of [320, 390, 600, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });
 
+      // Wait for the viewport-triggered layout and ResizeObserver updates
+      // before measuring the responsive controls.
+      await page.waitForFunction(expectedWidth => {
+        const tools = document.querySelector('#city-map .spatial-tools');
+        const controls = tools?.querySelector('.advanced-controls');
+        return window.innerWidth === expectedWidth &&
+          (tools?.clientWidth ?? 0) > 0 &&
+          (controls?.clientWidth ?? 0) > 0;
+      }, width, { timeout: 10000 });
+      await page.evaluate(() => new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }));
+
       const spatialLayout = await map.locator('.spatial-tools').evaluate(element => {
         const overflowingElements = [...element.querySelectorAll('*')]
           .filter(node => node.scrollWidth > node.clientWidth + 1)
