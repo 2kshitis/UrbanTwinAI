@@ -149,6 +149,7 @@ The repository CI workflows validate backend behavior, frontend lint and TypeScr
 - [Automated Testing](docs/TESTING.md)
 - [Deployment Guide](docs/DEPLOYMENT.md)
 - [Benchmark Evidence](docs/benchmarks/)
+- [v1.0 Release Readiness Checkpoint](docs/V1_RELEASE_READINESS.md)
 
 ## Development Roadmap
 
