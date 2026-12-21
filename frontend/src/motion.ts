@@ -52,7 +52,7 @@ export const COUNT_UP_SELECTOR = [
   '.analytics-metrics h2',
   '.mobility-kpi strong',
   '.energy-metrics strong',
-  '.predictive-kpis strong',
+  // Forecast counts must match the selected minute immediately.
   '.explain-kpis strong',
   '.agent-hero-stat strong',
   '.environment-metrics strong'

@@ -9,7 +9,8 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import urlopen
 
-BASE_URL = "http://127.0.0.1:8080"
+import os
+BASE_URL = os.getenv("URBANTWINAI_BASE_URL", "http://127.0.0.1:8080").rstrip("/")
 
 SCENARIOS = [
     "afternoon",

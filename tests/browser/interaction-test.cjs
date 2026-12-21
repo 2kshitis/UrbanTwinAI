@@ -43,14 +43,14 @@ const assert = require('node:assert/strict');
       '.predictive-kpis > div'
     ).first().locator('strong');
 
-    async function waitForecast() {
-      await page.waitForFunction(() => {
+    async function waitForecast(expected = 683) {
+      await page.waitForFunction(target => {
         const value = document.querySelector(
           '.predictive-kpis > div strong'
         )?.textContent;
 
-        return value && Number(value.trim()) > 0;
-      }, null, { timeout: 30000 });
+        return value && Number(value.trim()) === target;
+      }, expected, { timeout: 30000 });
     }
 
     await waitForecast();
@@ -75,7 +75,7 @@ const assert = require('node:assert/strict');
     const response = await responsePromise;
     const data = await response.json();
 
-    await waitForecast();
+    await waitForecast(data.observed_roads);
 
     assert.equal(data.scenario, 'afternoon');
     assert.ok(data.observed_roads > 0);
@@ -99,7 +99,7 @@ const assert = require('node:assert/strict');
       await minuteResponse
     ).json();
 
-    await waitForecast();
+    await waitForecast(minuteData.observed_roads);
 
     assert.equal(minuteData.minute, 90);
     assert.equal(minuteData.forecast_minute, 95);
