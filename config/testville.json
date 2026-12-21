@@ -1,0 +1,50 @@
+{
+  "city": {
+    "name": "Testville",
+    "state": "Demo State",
+    "country": "Synthetic",
+    "latitude": 26.62,
+    "longitude": 71.38,
+    "timezone": "Asia/Kolkata",
+    "studyArea": "Testville demo grid (synthetic data)",
+    "bounds": [
+      26.5661,
+      71.31971,
+      26.6739,
+      71.44029
+    ],
+    "coreBounds": [
+      26.60203,
+      71.3599,
+      26.63797,
+      71.4001
+    ],
+    "pilotBounds": [
+      26.61731,
+      71.37699,
+      26.62269,
+      71.38301
+    ]
+  },
+  "modules": {
+    "digital_twin": true,
+    "traffic": true,
+    "traffic_ai": false,
+    "environment": true,
+    "flood": true,
+    "energy": true,
+    "satellite": true,
+    "emergency": true,
+    "agentic": true
+  },
+  "appearance": {
+    "accent": "cobalt",
+    "theme": "light"
+  },
+  "data": {
+    "path": "/data/packs/testville",
+    "buildings": "buildings.geojson",
+    "geography": "geography.json",
+    "network": "frontend/public/data/packs/testville/network.net.xml"
+  }
+}

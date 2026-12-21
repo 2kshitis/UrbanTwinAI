@@ -1,3 +1,4 @@
+import { dataUrl, DATA_FILES } from '../config'
 export type BuildingRecord = {
   name: string
   building: string
@@ -8,7 +9,7 @@ export type BuildingRecord = {
 
 export async function loadBuildingAnalytics() {
   const response = await fetch(
-    '/data/nagpur_buildings.geojson'
+    dataUrl(DATA_FILES.buildings)
   )
 
   if (!response.ok) {

@@ -1,0 +1,174 @@
+/*
+ * Motion layer: entrances, hover, press and live feedback.
+ * Active only when .dashboard[data-motion="on"] (Customize → Animations).
+ * The operating system's "reduce motion" setting still wins (see App.css).
+ */
+
+@keyframes ut-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes ut-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ut-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes ut-ripple { from { opacity: .28; transform: translate(-50%, -50%) scale(0); } to { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
+@keyframes ut-dialog-in { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes ut-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@keyframes ut-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ---------- Page entrances ---------- */
+.dashboard[data-motion="on"] {
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+.dashboard[data-motion="on"] > main > header > * { animation: ut-rise .6s var(--ease-out) both; }
+.dashboard[data-motion="on"] > main > header > :nth-child(2) { animation-delay: .08s; }
+.dashboard[data-motion="on"] > main > header h1 { animation: ut-rise .7s var(--ease-out) .04s both; }
+
+.dashboard[data-motion="on"] .metrics > article { animation: ut-rise .6s var(--ease-out) both; }
+.dashboard[data-motion="on"] .metrics > article:nth-child(1) { animation-delay: .10s; }
+.dashboard[data-motion="on"] .metrics > article:nth-child(2) { animation-delay: .16s; }
+.dashboard[data-motion="on"] .metrics > article:nth-child(3) { animation-delay: .22s; }
+.dashboard[data-motion="on"] .metrics > article:nth-child(4) { animation-delay: .28s; }
+.dashboard[data-motion="on"] .city-atlas { animation: ut-rise .7s var(--ease-out) .3s both; }
+.dashboard[data-motion="on"] .directory-heading { animation: ut-rise .6s var(--ease-out) .38s both; }
+.dashboard[data-motion="on"] .workspace-cards > button { animation: ut-rise .55s var(--ease-out) both; animation-delay: .42s; }
+.dashboard[data-motion="on"] .workspace-cards > button:nth-child(2) { animation-delay: .46s; }
+.dashboard[data-motion="on"] .workspace-cards > button:nth-child(3) { animation-delay: .50s; }
+.dashboard[data-motion="on"] .workspace-cards > button:nth-child(4) { animation-delay: .54s; }
+.dashboard[data-motion="on"] .workspace-cards > button:nth-child(5) { animation-delay: .58s; }
+.dashboard[data-motion="on"] .workspace-cards > button:nth-child(6) { animation-delay: .62s; }
+.dashboard[data-motion="on"] .workspace-cards > button:nth-child(7) { animation-delay: .66s; }
+.dashboard[data-motion="on"] .workspace-cards > button:nth-child(8) { animation-delay: .70s; }
+.dashboard[data-motion="on"] .workspace-cards > button:nth-child(n+9) { animation-delay: .74s; }
+
+/* Workspace panels and the stat tiles inside them. */
+.dashboard[data-motion="on"] > main > .panel { animation: ut-rise .6s var(--ease-out) .12s both; }
+.dashboard[data-motion="on"] > main > .related-panel { animation-delay: .24s; }
+.dashboard[data-motion="on"] main :is(.traffic-metrics, .mobility-kpis, .energy-metrics, .analytics-metrics, .modules, .explain-kpis, .predictive-kpis) > * {
+  animation: ut-rise .55s var(--ease-out) both;
+}
+.dashboard[data-motion="on"] main :is(.traffic-metrics, .mobility-kpis, .energy-metrics, .analytics-metrics, .modules, .explain-kpis, .predictive-kpis) > :nth-child(1) { animation-delay: .18s; }
+.dashboard[data-motion="on"] main :is(.traffic-metrics, .mobility-kpis, .energy-metrics, .analytics-metrics, .modules, .explain-kpis, .predictive-kpis) > :nth-child(2) { animation-delay: .23s; }
+.dashboard[data-motion="on"] main :is(.traffic-metrics, .mobility-kpis, .energy-metrics, .analytics-metrics, .modules, .explain-kpis, .predictive-kpis) > :nth-child(3) { animation-delay: .28s; }
+.dashboard[data-motion="on"] main :is(.traffic-metrics, .mobility-kpis, .energy-metrics, .analytics-metrics, .modules, .explain-kpis, .predictive-kpis) > :nth-child(4) { animation-delay: .33s; }
+.dashboard[data-motion="on"] main :is(.traffic-metrics, .mobility-kpis, .energy-metrics, .analytics-metrics, .modules, .explain-kpis, .predictive-kpis) > :nth-child(5) { animation-delay: .38s; }
+.dashboard[data-motion="on"] main :is(.traffic-metrics, .mobility-kpis, .energy-metrics, .analytics-metrics, .modules, .explain-kpis, .predictive-kpis) > :nth-child(n+6) { animation-delay: .43s; }
+.dashboard[data-motion="on"] main :is(.traffic-chart, .analytics-charts article, .energy-chart, .environment-chart) { animation: ut-rise .6s var(--ease-out) .3s both; }
+
+/* ---------- Smooth colour changes (theme and accent switches) ---------- */
+.dashboard[data-motion="on"],
+.dashboard[data-motion="on"] :is(.sidebar, .topbar, main > .panel, .city-atlas, .chip, .status, .pill-button, .icon-button, .location, .workspace-search-trigger, header .eyebrow, .chip-row button, .card-icon, .card-arrow, .metric-icon, .sidebar nav a, .sidebar nav a svg, .sidebar-theme span) {
+  transition-property: background-color, color, border-color, box-shadow, transform, opacity;
+  transition-duration: .3s;
+  transition-timing-function: var(--ease-out);
+}
+
+/* ---------- Hover ---------- */
+/* Lift: cards and tiles rise slightly. */
+.dashboard[data-motion="on"] :is(.metrics article, .workspace-cards > button, .traffic-metric, .mobility-kpi, .energy-metrics article, .analytics-metrics article, .modules article) {
+  transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out), background-color .3s;
+}
+.dashboard[data-motion="on"] :is(.metrics article, .traffic-metric, .mobility-kpi, .energy-metrics article, .analytics-metrics article, .modules article):hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-soft);
+}
+.dashboard[data-motion="on"] .metrics article:hover .metric-icon { transform: rotate(-8deg) scale(1.08); }
+.dashboard[data-motion="on"] .workspace-cards > button:hover .card-icon { transform: scale(1.06); }
+.dashboard[data-motion="on"] .workspace-cards > button:hover .card-arrow { transform: rotate(45deg); }
+.dashboard[data-motion="on"] .city-atlas-copy button:hover .button-arrow { transform: rotate(45deg); }
+.dashboard[data-motion="on"] .button-arrow { transition: transform .3s var(--ease-spring); }
+.dashboard[data-motion="on"] :is(.chip-row button, .pill-button, .icon-button, .chip, .location):hover { transform: translateY(-1px); }
+
+/* Spotlight: a soft light follows the cursor across cards. */
+.dashboard :is(.workspace-cards > button, .metrics article, .accent-options button, .traffic-metric, .mobility-kpi, .energy-metrics article, .analytics-metrics article) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.dashboard[data-motion="on"] :is(.workspace-cards > button, .metrics article, .accent-options button, .traffic-metric, .mobility-kpi, .energy-metrics article, .analytics-metrics article)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity .3s ease;
+  pointer-events: none;
+}
+.dashboard[data-motion="on"] :is(.workspace-cards > button, .metrics article, .accent-options button, .traffic-metric, .mobility-kpi, .energy-metrics article, .analytics-metrics article):hover::before { opacity: 1; }
+.dashboard[data-motion="on"] .metrics article:first-child::before {
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%);
+}
+
+/* Sidebar: icons pop when a workspace becomes active, nudge on hover. */
+.dashboard[data-motion="on"] .sidebar nav a:hover svg { transform: scale(1.08); }
+.dashboard[data-motion="on"] .sidebar nav a.active svg { animation: ut-pop .45s var(--ease-spring); }
+.dashboard[data-motion="on"] .sidebar nav a span { transition: transform .25s var(--ease-out); }
+.dashboard[data-motion="on"] .sidebar nav a:hover span { transform: translateX(3px); }
+
+/* Live status dot breathes. */
+.dashboard[data-motion="on"] .status.online .status-dot { animation: ut-pulse 2.4s ease-in-out infinite; }
+
+/* Top bar gains depth once the page scrolls. */
+.dashboard[data-accent] > main > .topbar { transition: box-shadow .3s ease, background-color .3s ease; }
+.dashboard[data-accent][data-theme] > main > .topbar.is-scrolled { box-shadow: 0 14px 24px -20px rgb(10 14 12 / 45%); }
+
+/* Charts: bars brighten, tooltips are rounded. */
+.dashboard[data-motion="on"] main .recharts-bar-rectangle path { transition: filter .2s ease, opacity .2s ease; }
+.dashboard[data-motion="on"] main .recharts-bar-rectangle:hover path { filter: brightness(1.12) saturate(1.1); }
+.dashboard[data-accent] main .recharts-default-tooltip { border-radius: 14px !important; box-shadow: var(--shadow-soft); padding: 10px 14px !important; }
+
+/* ---------- Press ---------- */
+.dashboard[data-motion="on"] :is(button, .pill-button, a.active):not(:disabled) { -webkit-tap-highlight-color: transparent; }
+.dashboard[data-motion="on"] :is(.pill-button, .icon-button, .chip-row button, .segmented button, .traffic-tabs button, .city-atlas-copy button, .sidebar-theme, .switch, .workspace-switcher-close, #agentic fieldset button, #explainability button, .analytics-export, .energy-controls button):not(:disabled):active {
+  transform: scale(.95);
+  transition-duration: .08s;
+}
+.dashboard[data-motion="on"] :is(.workspace-cards > button, .accent-options button):active { transform: translateY(-1px) scale(.985); transition-duration: .08s; }
+.dashboard[data-motion="on"] .sidebar nav a:active svg { transform: scale(.9); }
+
+/* Ripple from the press point (position set by motion.ts). */
+.dashboard :is(.workspace-cards > button, .pill-button, .chip-row button, .city-atlas-copy button, .segmented button, .traffic-tabs button, .accent-options button, .related-panel .workspace-launcher button, .analytics-export, .energy-controls button, #agentic fieldset button, #explainability button) {
+  position: relative;
+  overflow: hidden;
+}
+.dashboard[data-motion="on"] :is(.workspace-cards > button, .pill-button, .chip-row button, .city-atlas-copy button, .segmented button, .traffic-tabs button, .accent-options button, .related-panel .workspace-launcher button, .analytics-export, .energy-controls button, #agentic fieldset button, #explainability button).is-rippling::after {
+  content: "";
+  position: absolute;
+  left: var(--rx, 50%);
+  top: var(--ry, 50%);
+  width: var(--rs, 200px);
+  height: var(--rs, 200px);
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+  animation: ut-ripple .6s var(--ease-out) forwards;
+}
+
+/* Switches: springy knob that stretches while pressed. */
+.dashboard[data-motion="on"] .switch i { transition: transform .35s var(--ease-spring), width .15s ease; }
+.dashboard[data-motion="on"] .switch:active i { width: 27px; }
+.dashboard[data-motion="on"] .switch[aria-checked="true"]:active i { transform: translateX(15px); }
+
+/* ---------- Dialogs ---------- */
+.dashboard[data-motion="on"] :is(.workspace-switcher, .customize-panel)[open] { animation: ut-dialog-in .32s var(--ease-out); }
+.dashboard[data-motion="on"] :is(.workspace-switcher, .customize-panel)[open]::backdrop { animation: ut-fade .25s ease; }
+.dashboard[data-motion="on"] .accent-options button { transition: border-color .2s ease, transform .2s var(--ease-out); }
+.dashboard[data-motion="on"] .accent-options button:hover { transform: translateY(-2px); }
+.dashboard[data-motion="on"] .accent-check { animation: ut-pop .35s var(--ease-spring); }
+
+/* ---------- Loading shimmer ---------- */
+.dashboard[data-motion="on"] .loading {
+  background: linear-gradient(90deg, var(--ut-surface) 0%, var(--ut-stone) 50%, var(--ut-surface) 100%);
+  background-size: 200% 100%;
+  animation: ut-shimmer 1.6s linear infinite;
+}
+
+/* ---------- Motion switched off ---------- */
+.dashboard[data-motion="off"] *,
+.dashboard[data-motion="off"] *::before,
+.dashboard[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+}

@@ -245,6 +245,8 @@ core.*
 /data/raw/traffic/
 /data/processed/traffic/
 /models/traffic/*.joblib
+# The production model is needed by the deployed app (Docker copies it too).
+!/models/traffic/random_forest.joblib
 /models/traffic/*.pkl
 
 # External traffic research source files

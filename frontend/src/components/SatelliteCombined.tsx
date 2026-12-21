@@ -1,6 +1,7 @@
 import { useEffect,useState } from 'react'
 import { MapContainer,TileLayer,GeoJSON } from 'react-leaflet'
 import type { FeatureCollection, Feature, Polygon } from 'geojson'
+import { CITY_LATLNG, dataUrl } from '../config'
 type Cell=Feature<Polygon>
 type Grid=FeatureCollection<Polygon>
 const validNumber=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max
@@ -21,7 +22,7 @@ export default function SatelliteCombined(){
   useEffect(()=>{
     const controller=new AbortController()
     Promise.all(['ndvi','temperature','landcover'].map(async n=>{
-      const r=await fetch('/data/satellite/'+n+'_grid.geojson',{signal:controller.signal})
+      const r=await fetch(dataUrl('satellite/'+n+'_grid.geojson'),{signal:controller.signal})
       if(!r.ok)throw new Error('Unavailable')
       const g=await r.json() as Grid
       if(g?.type!=='FeatureCollection'||!Array.isArray(g.features)||!g.features.every(validCell))throw new Error('Invalid satellite geometry')
@@ -56,7 +57,7 @@ export default function SatelliteCombined(){
       <p>{grid.features.length} of {sourceCount} vegetation cells matched with valid observations · {grid.features.filter(f=>f.properties?.priority).length} screening candidates</p>
       <p>{sourceCount-grid.features.length} cells excluded due to missing overlap or invalid observations. Counts are not area estimates.</p>
       <label><input type="checkbox" checked={priorityOnly} onChange={e=>setPriorityOnly(e.target.checked)}/> Show screening candidates only</label>
-      <MapContainer center={[21.1458,79.0882]} zoom={13} scrollWheelZoom={false} style={{height:440,width:'100%'}}>
+      <MapContainer center={CITY_LATLNG} zoom={13} scrollWheelZoom={false} style={{height:440,width:'100%'}}>
         <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/>
         <GeoJSON key={String(priorityOnly)} data={priorityOnly?{...grid,features:grid.features.filter(f=>f.properties?.priority)}:grid} style={f=>({color:f?.properties?.priority?'#dc2626':'#64748b',weight:.5,fillOpacity:f?.properties?.priority?.valueOf()? .8:.2})} onEachFeature={(f,l)=>{const p=f.properties;l.bindPopup('NDVI: '+Number(p.ndvi).toFixed(3)+' · Surface: '+Number(p.temperature).toFixed(2)+' °C · Historical built-up: '+(Number(p.built)*100).toFixed(1)+'%')}}/>
       </MapContainer>

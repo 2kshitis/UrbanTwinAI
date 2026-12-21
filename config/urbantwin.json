@@ -1,0 +1,50 @@
+{
+  "city": {
+    "name": "Nagpur",
+    "state": "Maharashtra",
+    "country": "India",
+    "latitude": 21.1458,
+    "longitude": 79.0882,
+    "timezone": "Asia/Kolkata",
+    "studyArea": "Central Nagpur",
+    "bounds": [
+      20.99,
+      78.94,
+      21.3,
+      79.25
+    ],
+    "coreBounds": [
+      21.1,
+      79.03,
+      21.19,
+      79.15
+    ],
+    "pilotBounds": [
+      21.135,
+      79.075,
+      21.155,
+      79.1
+    ]
+  },
+  "modules": {
+    "digital_twin": true,
+    "traffic": true,
+    "traffic_ai": true,
+    "environment": true,
+    "flood": true,
+    "energy": true,
+    "satellite": true,
+    "emergency": true,
+    "agentic": true
+  },
+  "appearance": {
+    "accent": "lime",
+    "theme": "light"
+  },
+  "data": {
+    "path": "/data",
+    "buildings": "nagpur_buildings.geojson",
+    "geography": "nagpur-geography.json",
+    "network": "simulation/traffic/network/nagpur.net.xml"
+  }
+}

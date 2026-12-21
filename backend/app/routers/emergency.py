@@ -7,6 +7,9 @@ from pathlib import Path
 from typing import Literal
 from fastapi import APIRouter, Header, HTTPException, Depends
 from pydantic import BaseModel, Field
+from ai_engine.config import city as _city
+
+_SOUTH, _WEST, _NORTH, _EAST = _city()["bounds"]
 
 router = APIRouter(prefix="/api/v1/emergency", tags=["emergency research"])
 
@@ -20,8 +23,8 @@ def authorize(authorization: str = Header(default="")):
 class IncidentInput(BaseModel):
     kind: Literal["Medical", "Fire", "Flood", "Road accident"]
     severity: Literal["Low", "Moderate", "High", "Critical"]
-    lat: float = Field(ge=20.99, le=21.30)
-    lon: float = Field(ge=78.94, le=79.25)
+    lat: float = Field(ge=_SOUTH, le=_NORTH)
+    lon: float = Field(ge=_WEST, le=_EAST)
 
 def database():
     path = Path(os.getenv("EMERGENCY_DB_PATH", "data/emergency/incidents.sqlite3"))

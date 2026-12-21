@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet'
 import type { FeatureCollection } from 'geojson'
+import { CITY_LATLNG, dataUrl } from '../config'
 
 type Distribution = {code:number;label:string;pixels:number;fraction:number}
 type LandGrid = FeatureCollection & {metadata:{distribution:Distribution[];year:number;source:string;scope:string;attribution:string;valid_fraction:number}}
@@ -12,7 +13,7 @@ export default function SatelliteLandcover(){
   const [error,setError]=useState(false)
   useEffect(()=>{
     const controller=new AbortController()
-    fetch('/data/satellite/landcover_grid.geojson',{signal:controller.signal})
+    fetch(dataUrl('satellite/landcover_grid.geojson'),{signal:controller.signal})
       .then(r=>{if(!r.ok)throw new Error('Unavailable');return r.json()})
       .then((g:LandGrid)=>{if(controller.signal.aborted)return; if(g?.type!=='FeatureCollection'||!Array.isArray(g.features)||!validDistribution(g.metadata?.distribution)||!validFraction(g.metadata.valid_fraction)||!Number.isInteger(g.metadata.year)||![g.metadata.source,g.metadata.scope,g.metadata.attribution].every(v=>typeof v==='string'))throw new Error('Invalid dataset');setGrid(g)})
       .catch(()=>{if(!controller.signal.aborted)setError(true)})
@@ -27,7 +28,7 @@ export default function SatelliteLandcover(){
     {grid&&<>
       <p>Built-up class: {built ? (built.fraction*100).toFixed(2)+'% of valid pixels · '+built.pixels.toLocaleString()+' pixels' : 'Not reported'} · Valid coverage: {(grid.metadata.valid_fraction*100).toFixed(1)}%</p>
       <label><input type="checkbox" checked={showBuilt} onChange={e=>setShowBuilt(e.target.checked)}/> Highlight built-up pixel share</label>
-      <MapContainer center={[21.1458,79.0882]} zoom={13} scrollWheelZoom={false} style={{height:440,width:'100%'}}>
+      <MapContainer center={CITY_LATLNG} zoom={13} scrollWheelZoom={false} style={{height:440,width:'100%'}}>
         <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/>
         <GeoJSON data={grid} style={f=>({color:'#64748b',weight:.5,fillColor:!validDistribution(f?.properties?.distribution)?'#9ca3af':showBuilt?((f.properties.distribution as Distribution[]).find(d=>d.code===50)?.fraction??0)>=.5?'#fa0000':'#e5e7eb':f?.properties?.dominant_codes?.length===1?(colors[f.properties.dominant_codes[0]]??'#9ca3af'):'#64748b',fillOpacity:.75})}
           onEachFeature={(f,layer)=>{const node=document.createElement('div');node.textContent=validDistribution(f.properties?.distribution)?f.properties.distribution.map((d:Distribution)=>d.label+': '+(d.fraction*100).toFixed(1)+'%').join(' · '):'Unavailable';layer.bindPopup(node)}}/>

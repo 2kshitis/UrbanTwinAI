@@ -9,11 +9,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @lru_cache(maxsize=1)
 def load_roads():
-    for folder in ("dist", "public"):
-        path = ROOT / "frontend" / folder / "data/traffic_roads.geojson"
-        if path.is_file():
-            return json.loads(path.read_text())["features"]
-    raise HTTPException(status_code=503, detail="Road geometry unavailable")
+    from ai_engine.config import data_file
+    path = data_file("traffic_roads.geojson")
+    if path is None:
+        raise HTTPException(status_code=503, detail="Road geometry unavailable")
+    return json.loads(path.read_text())["features"]
 
 def select_roads(features, lon, lat, radius):
     # Local equirectangular projection, appropriate for this small study area.

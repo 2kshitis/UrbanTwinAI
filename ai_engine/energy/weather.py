@@ -9,6 +9,8 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from ai_engine.config import city
+
 logger = logging.getLogger(__name__)
 
 class WeatherUnavailable(RuntimeError):
@@ -33,7 +35,7 @@ class SolarWeatherService:
                     return {**self.cached, "mode": "cached_forecast"}
                 raise WeatherUnavailable("Weather source temporarily unavailable")
             try:
-                params = dict(latitude=21.1458, longitude=79.0882,
+                params = dict(latitude=city()["latitude"], longitude=city()["longitude"],
                     hourly="shortwave_radiation,temperature_2m", timezone="GMT", forecast_days=1)
                 with self.opener("https://api.open-meteo.com/v1/forecast?" + urlencode(params), timeout=8) as response:
                     raw = response.read(262145)

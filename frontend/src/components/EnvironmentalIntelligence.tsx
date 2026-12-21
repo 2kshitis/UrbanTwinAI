@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './EnvironmentalIntelligence.css'
+import { CITY } from '../config'
 
 const fields = [['pm2_5','PM2.5'],['pm10','PM10'],['carbon_monoxide','CO'],['nitrogen_dioxide','NO₂'],['sulphur_dioxide','SO₂'],['ozone','O₃']]
 type Payload = { status: string; stale?: boolean; retrieved_at: string; latitude: number; longitude: number; times: string[]; pollutants: Record<string, (number | null)[]>; unit: string }
@@ -27,7 +28,7 @@ export default function EnvironmentalIntelligence() {
   const max = Math.max(1,...values.map(v=>v??0))
   const format = (t:string) => new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})
   return <section id="environment" className="panel environment-panel">
-    <div className="panel-heading"><div><h2>Environmental intelligence</h2><p>Nagpur regional air quality · Modeled concentrations</p></div><button className="environment-refresh" onClick={()=>{setStatus('Loading modeled concentrations…');setData(null);setRefresh(n=>n+1)}}>Refresh data</button></div>
+    <div className="panel-heading"><div><h2>Environmental intelligence</h2><p>{CITY.name} regional air quality · Modeled concentrations</p></div><button className="environment-refresh" onClick={()=>{setStatus('Loading modeled concentrations…');setData(null);setRefresh(n=>n+1)}}>Refresh data</button></div>
     <p className="environment-note">Open-Meteo / CAMS global · Approx. 45 km model resolution. Not ground-station observations, street-level estimates or Indian AQI.</p>
     <p role="status">{status}</p>
     {data && <><p>Retrieved: {format(data.retrieved_at)} IST{data.stale ? ' · stale cache' : ''} · Model initialization time unavailable · Grid: {data.latitude.toFixed(2)}, {data.longitude.toFixed(2)}</p>

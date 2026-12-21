@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './EnergyIntelligence.css'
+import { CITY } from '../config'
 
 type Row = { interval_end_utc: string; generation_kwh: number | null; demand_kwh: number | null; surplus_kwh: number | null; deficit_kwh: number | null; self_consumed_kwh: number | null }
 type Result = { mode: 'live_forecast' | 'historical_forecast_replay'; balance: { rows: Row[]; totals: Record<string, number | null>; complete: boolean }; weather: { retrieved_utc: string; temperature_2m: number[]; shortwave_radiation: number[] }; disclaimer: string }
@@ -28,7 +29,7 @@ export default function EnergyIntelligence() {
   const rows = result?.balance.rows ?? []
   const peak = Math.max(1,...rows.flatMap(r=>[r.generation_kwh ?? 0,r.demand_kwh ?? 0]))
   return <section id="energy" className="panel energy-panel">
-    <div className="panel-heading"><div><h2>Energy intelligence</h2><p>Hypothetical solar and electricity demand scenario for Nagpur</p></div></div>
+    <div className="panel-heading"><div><h2>Energy intelligence</h2><p>Hypothetical solar and electricity demand scenario for {CITY.name}</p></div></div>
     <section aria-label="Spatial solar analysis">
       <h3>Spatial solar planning</h3>
       <p><a href="#city-map">Open spatial explorer</a> and select Rooftop solar capacity to inspect buildings, compare ranked 500 m zones and export their statistics. Use an individual building estimate as an input to the scenario below (0.1–10,000 kWp).</p>

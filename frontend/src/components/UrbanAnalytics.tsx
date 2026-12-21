@@ -11,6 +11,7 @@ import {
   loadBuildingAnalytics,
   type BuildingAnalytics
 } from '../services/buildingAnalytics'
+import { CITY } from '../config'
 
 export default function UrbanAnalytics() {
   const [data, setData] =
@@ -93,7 +94,7 @@ export default function UrbanAnalytics() {
     const link = document.createElement('a')
 
     link.href = url
-    link.download = 'urbantwin-nagpur-buildings.csv'
+    link.download = `urbantwin-${CITY.name.toLowerCase().replace(/\s+/g, '-')}-buildings.csv`
     link.click()
 
     setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -278,7 +279,7 @@ export default function UrbanAnalytics() {
         ))}
 
         <p>
-          Source: OpenStreetMap · Central Nagpur pilot dataset
+          Source: OpenStreetMap · {CITY.studyArea} pilot dataset
         </p>
       </article>
 

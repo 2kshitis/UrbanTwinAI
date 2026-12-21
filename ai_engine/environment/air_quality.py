@@ -1,4 +1,4 @@
-"""Nagpur modeled air quality, not station observations or Indian AQI."""
+"""City-level modeled air quality, not station observations or Indian AQI."""
 import copy
 import json
 import logging
@@ -10,8 +10,10 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from ai_engine.config import city
+
 FIELDS = ('pm2_5', 'pm10', 'carbon_monoxide', 'nitrogen_dioxide', 'sulphur_dioxide', 'ozone')
-URL = 'https://air-quality-api.open-meteo.com/v1/air-quality?' + urlencode(dict(latitude=21.1458, longitude=79.0882, hourly=','.join(FIELDS), domains='cams_global', timezone='GMT', forecast_days=1))
+URL = 'https://air-quality-api.open-meteo.com/v1/air-quality?' + urlencode(dict(latitude=city()['latitude'], longitude=city()['longitude'], hourly=','.join(FIELDS), domains='cams_global', timezone='GMT', forecast_days=1))
 
 class AirQualityService:
     def __init__(self, fetch=None, clock=time.monotonic):
@@ -35,7 +37,7 @@ class AirQualityService:
     @staticmethod
     def normalize(data):
         lat, lon = float(data['latitude']), float(data['longitude'])
-        if not math.isfinite(lat) or not math.isfinite(lon) or abs(lat-21.1458)>0.5 or abs(lon-79.0882)>0.5 or data['utc_offset_seconds'] != 0:
+        if not math.isfinite(lat) or not math.isfinite(lon) or abs(lat-city()['latitude'])>0.5 or abs(lon-city()['longitude'])>0.5 or data['utc_offset_seconds'] != 0:
             raise ValueError('Invalid grid or timezone')
         hourly = data['hourly']
         times = [datetime.fromisoformat(t) for t in hourly['time']]

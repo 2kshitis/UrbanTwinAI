@@ -1,6 +1,8 @@
 """Illustrative cross-module scenario analysis; not an operational hazard forecast."""
 from fastapi import APIRouter, Query
 
+from ai_engine.config import city
+
 router = APIRouter(prefix="/api/v1/intelligence", tags=["Urban Intelligence"])
 
 @router.get("/scenario")
@@ -75,8 +77,8 @@ def environment_traffic(
 
 @router.get("/road-exposure")
 def road_exposure(
-    longitude: float = Query(79.0882, ge=-180, le=180),
-    latitude: float = Query(21.1458, ge=-90, le=90),
+    longitude: float = Query(city()['longitude'], ge=-180, le=180),
+    latitude: float = Query(city()['latitude'], ge=-90, le=90),
     radius_m: float = Query(500, gt=0, le=2000),
     rainfall_mm_h: float = Query(45, ge=0, le=300),
     drainage_capacity_mm_h: float = Query(30, gt=0, le=300),

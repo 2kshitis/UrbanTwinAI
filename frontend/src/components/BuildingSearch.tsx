@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search, MapPin, X } from 'lucide-react'
+import { dataUrl, DATA_FILES } from '../config'
 
 export type SearchBuilding = {
   name: string
@@ -40,7 +41,7 @@ export default function BuildingSearch({
   useEffect(() => {
     const controller = new AbortController()
 
-    fetch('/data/city-buildings/search-index.json', {signal: controller.signal})
+    fetch(dataUrl('city-buildings/search-index.json'), {signal: controller.signal})
       .then(async response => {
         if (!response.ok) throw new Error('City index unavailable')
         const records = await response.json() as SearchBuilding[]
@@ -49,7 +50,7 @@ export default function BuildingSearch({
       })
       .catch(() => {
         if (controller.signal.aborted) return
-        return fetch('/data/nagpur_buildings.geojson', {
+        return fetch(dataUrl(DATA_FILES.buildings), {
       signal: controller.signal
     })
       .then(response => {

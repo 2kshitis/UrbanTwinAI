@@ -1,6 +1,7 @@
 """Pure read-only adapters; no network calls or operational actions."""
 from datetime import datetime, timedelta
 from math import isfinite
+from ai_engine.config import city
 from .contracts import Observation
 
 def metric(module, name, value, unit, source, kind, at, scope, limitations, stale=False):
@@ -38,7 +39,7 @@ def environment(payload, now):
     at, value = max(candidates, key=lambda item: item[0]) if candidates else (now, None)
     stale = payload.get("stale") is True or now - at >= timedelta(hours=1)
     return metric("environment", "pm2_5", value, "μg/m³", "Open-Meteo / CAMS global",
-                  "modeled", at, "Nagpur approximately 45 km model grid",
+                  "modeled", at, f"{city()['name']} approximately 45 km model grid",
                   ("Not station observations or street-level exposure.",), stale)
 
 def energy(payload):

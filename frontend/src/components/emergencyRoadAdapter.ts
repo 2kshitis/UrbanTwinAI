@@ -1,6 +1,7 @@
 import type {RoadNetwork,RoadMetrics} from './TrafficMap'
 import type {Edge} from './emergencyRouting'
 import {distanceKm} from './emergencyCandidates'
+import { dataUrl } from '../config'
 export type RoadEdge=Edge & {geometry:[number,number][];observed:boolean}
 export function adaptRoads(network:RoadNetwork,metrics:Record<string,RoadMetrics>,topology:Record<string,{from:string;to:string}>):RoadEdge[]{
  return network.features.flatMap(f=>{
@@ -30,7 +31,7 @@ export function nearestNode(edges:RoadEdge[],point:[number,number],maxKm=0.5){
  return best
 }
 export async function loadRoutingData(signal:AbortSignal){
- const [network,timeline,topology]=await Promise.all(['/data/traffic_roads.geojson','/data/traffic_timeline.json','/data/emergency/topology.json'].map(async path=>{
+ const [network,timeline,topology]=await Promise.all([dataUrl('traffic_roads.geojson'),dataUrl('traffic_timeline.json'),dataUrl('emergency/topology.json')].map(async path=>{
   const r=await fetch(path,{signal});if(!r.ok)throw Error('Routing dataset unavailable: '+path);return r.json()
  }))
  if(!Array.isArray(network.features)||!Array.isArray(timeline.frames)||!timeline.frames.length)throw Error('Invalid routing dataset')

@@ -1,0 +1,10 @@
+{
+  "roads": 624,
+  "available": 624,
+  "partial": 0,
+  "unavailable": 0,
+  "positive_fill_roads": 334,
+  "limitations": "Synthetic demo data - generated, not real observations. Indicators come from a made-up terrain surface.",
+  "source_run_id": null,
+  "sha256": "8e3f48afb094b9ee725b1c65c6cccc12dd423e61beef00788d17db089e62479b"
+}

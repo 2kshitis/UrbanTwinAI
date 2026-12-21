@@ -16,6 +16,13 @@ RUN npm ci
 
 COPY frontend/ ./
 
+# Shared settings (city, module switches, default look) read by vite.config.ts.
+COPY config/ /build/config/
+
+# Which settings file to build with, relative to the project root. On Render, set the
+# URBANTWIN_CONFIG environment variable; Render passes it to the build as this ARG.
+ARG URBANTWIN_CONFIG=config/urbantwin.json
+
 COPY --from=emergency-topology /build/frontend/public/data/emergency/topology.json ./public/data/emergency/topology.json
 
 RUN npm run build
@@ -47,6 +54,11 @@ RUN python -m pip install --upgrade pip \
 
 COPY backend/ ./backend/
 COPY ai_engine/ ./ai_engine/
+COPY config/ ./config/
+
+# The backend must read the same settings file the frontend was built with.
+ARG URBANTWIN_CONFIG=config/urbantwin.json
+ENV URBANTWIN_CONFIG=${URBANTWIN_CONFIG}
 COPY models/traffic/ ./models/traffic/
 COPY simulation/traffic/network/nagpur.net.xml ./simulation/traffic/network/nagpur.net.xml
 

@@ -6,23 +6,24 @@ from pathlib import Path
 from fastapi import APIRouter, Query, HTTPException
 from ai_engine.flood.rainfall import rainfall_balance
 from ai_engine.flood.susceptibility import assess_road
+from ai_engine.config import data_file, module_enabled, settings
 
 router = APIRouter(prefix="/api/v1/flood", tags=["Experimental Flood Intelligence"])
 ROOT = Path(__file__).resolve().parents[3]
 
 @lru_cache(maxsize=1)
 def load_indicators():
-    for base in (ROOT/"frontend/dist/data/flood", ROOT/"frontend/public/data/flood"):
-        if (base/"road_terrain_indicators.json").is_file():
-            raw = (base/"road_terrain_indicators.json").read_bytes()
-            manifest = json.loads((base/"terrain_indicator_manifest.json").read_text())
-            if hashlib.sha256(raw).hexdigest() != manifest["sha256"]:
-                raise ValueError("Indicator checksum mismatch")
-            rows = json.loads(raw)
-            if len(rows) != manifest["roads"]:
-                raise ValueError("Indicator count mismatch")
-            return rows, manifest
-    raise FileNotFoundError("Road indicators unavailable")
+    indicators = data_file("flood/road_terrain_indicators.json")
+    if indicators is None:
+        raise FileNotFoundError("Road indicators unavailable")
+    raw = indicators.read_bytes()
+    manifest = json.loads((indicators.parent/"terrain_indicator_manifest.json").read_text())
+    if hashlib.sha256(raw).hexdigest() != manifest["sha256"]:
+        raise ValueError("Indicator checksum mismatch")
+    rows = json.loads(raw)
+    if len(rows) != manifest["roads"]:
+        raise ValueError("Indicator count mismatch")
+    return rows, manifest
 
 def dataset():
     try:
@@ -61,6 +62,8 @@ def mobility(traffic_scenario: str = Query("morning_rush"),
              runoff_coefficient: float = Query(.8, ge=0, le=1),
              drainage_mm_h: float = Query(10, ge=0, le=300),
              maximum_speed_reduction: float = Query(.5, ge=0, le=.9)):
+    if not module_enabled("traffic_ai"):
+        raise HTTPException(503, "Traffic forecast model is switched off for this city")
     from ai_engine.traffic.inference import predict_frame
     from ai_engine.flood.mobility import couple
     rows, _ = dataset()
@@ -85,7 +88,13 @@ def mobility(traffic_scenario: str = Query("morning_rush"),
 @lru_cache(maxsize=1)
 def routing_graph():
     from ai_engine.flood.routing import load_graph
-    return load_graph(ROOT/"simulation/traffic/network/nagpur.net.xml")
+    network = ROOT/settings()["data"]["network"]
+    if not network.is_file():
+        # Inside the Docker image only the built frontend exists, not frontend/public.
+        relative = Path(settings()["data"]["network"])
+        if relative.parts[:2] == ("frontend", "public"):
+            network = ROOT/"frontend"/"dist"/Path(*relative.parts[2:])
+    return load_graph(network)
 
 @router.get("/routing/endpoints")
 def routing_endpoints():

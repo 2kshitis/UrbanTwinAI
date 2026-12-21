@@ -1,10 +1,11 @@
-import { dateInputValueForTimeZone, solarPosition } from './architecturalSolar'
+import { dateInputValueForTimeZone, solarPosition, utcOffsetMinutes } from './architecturalSolar'
 import BuildingSearch from './BuildingSearch'
 import RooftopSolarScenario from './RooftopSolarScenario'
 import type { SearchBuilding } from './BuildingSearch'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { CITY, CITY_LNGLAT, dataUrl, DATA_FILES, CORE_BOUNDS, PILOT_BOUNDS } from '../config'
 
 maplibregl.setWorkerUrl('/workers/maplibre-gl-worker.mjs')
 
@@ -21,27 +22,49 @@ type Building = {
 }
 
 // Decorative pilot: block lettering built from geographic polygons, not building data.
-function cityTitleGeometry(): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
+const CITY_TITLE = CITY.name.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12) || 'CITY'
+
+function cityTitleGeometry(word = CITY_TITLE): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
+  // 5x7 block letters; the title uses the city's name from config.
   const glyphs: Record<string, string[]> = {
-    N: ['10001','11001','10101','10011','10001','10001','10001'],
     A: ['01110','10001','10001','11111','10001','10001','10001'],
+    B: ['11110','10001','10001','11110','10001','10001','11110'],
+    C: ['01110','10001','10000','10000','10000','10001','01110'],
+    D: ['11110','10001','10001','10001','10001','10001','11110'],
+    E: ['11111','10000','10000','11110','10000','10000','11111'],
+    F: ['11111','10000','10000','11110','10000','10000','10000'],
     G: ['01111','10000','10000','10111','10001','10001','01111'],
+    H: ['10001','10001','10001','11111','10001','10001','10001'],
+    I: ['01110','00100','00100','00100','00100','00100','01110'],
+    J: ['00111','00010','00010','00010','00010','10010','01100'],
+    K: ['10001','10010','10100','11000','10100','10010','10001'],
+    L: ['10000','10000','10000','10000','10000','10000','11111'],
+    M: ['10001','11011','10101','10101','10001','10001','10001'],
+    N: ['10001','11001','10101','10011','10001','10001','10001'],
+    O: ['01110','10001','10001','10001','10001','10001','01110'],
     P: ['11110','10001','10001','11110','10000','10000','10000'],
+    Q: ['01110','10001','10001','10001','10101','10010','01101'],
+    R: ['11110','10001','10001','11110','10100','10010','10001'],
+    S: ['01111','10000','10000','01110','00001','00001','11110'],
+    T: ['11111','00100','00100','00100','00100','00100','00100'],
     U: ['10001','10001','10001','10001','10001','10001','01110'],
-    R: ['11110','10001','10001','11110','10100','10010','10001']
+    V: ['10001','10001','10001','10001','10001','01010','00100'],
+    W: ['10001','10001','10001','10101','10101','10101','01010'],
+    X: ['10001','10001','01010','00100','01010','10001','10001'],
+    Y: ['10001','10001','01010','00100','00100','00100','00100'],
+    Z: ['11111','00001','00010','00100','01000','10000','11111']
   }
   const features: GeoJSON.Feature<GeoJSON.Polygon>[] = []
-  const word = 'NAGPUR'
   const cell = 14
   const point = (x: number, y: number): [number, number] => [
-    79.0882 + x * cell / (111320 * Math.cos(21.1458 * Math.PI / 180)),
-    21.1458 + y * cell / 111320
+    CITY.longitude + x * cell / (111320 * Math.cos(CITY.latitude * Math.PI / 180)),
+    CITY.latitude + y * cell / 111320
   ]
   for (let i = 0; i < word.length; i++) {
     glyphs[word[i]].forEach((row, r) => {
       for (let j = 0; j < row.length; j++) {
         if (row[j] !== '1') continue
-        const x = i * 6 + j - 17.5
+        const x = i * 6 + j - (word.length * 6 - 1) / 2
         const y = 3.5 - r
         features.push({type: 'Feature', properties: {decorative: true}, geometry: {
           type: 'Polygon', coordinates: [[point(x,y), point(x,y-1), point(x+1,y-1), point(x+1,y), point(x,y)]]
@@ -65,7 +88,7 @@ export default function CityMap3D() {
   const categories = useMemo(() => [...new Set(landmarks.map(l => l.properties.category))].sort(), [landmarks])
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/data/landmarks.geojson', {signal: controller.signal}).then(r => {
+    fetch(dataUrl('landmarks.geojson'), {signal: controller.signal}).then(r => {
       if (!r.ok) throw new Error('Landmarks unavailable')
       return r.json()
     }).then(d => { if (!controller.signal.aborted) setLandmarks(d.features) })
@@ -90,17 +113,18 @@ export default function CityMap3D() {
     }).slice(0, 6).map(l => ({name: l.properties.name, center: l.geometry.coordinates, zoom: 17, pitch: 45, bearing: -25, landmark: l}))
   }, [filtered])
   const tourStops = [
-    {name: 'City overview', center: [79.0882, 21.1458] as [number, number], zoom: 12, pitch: 0, bearing: 0},
-    {name: 'Central Nagpur', center: [79.0882, 21.1458] as [number, number], zoom: 15.5, pitch: 45, bearing: -25},
-    {name: 'Southern pilot area', center: [79.085, 21.138] as [number, number], zoom: 16.5, pitch: 60, bearing: 35},
-    {name: 'Eastern pilot area', center: [79.096, 21.148] as [number, number], zoom: 16, pitch: 50, bearing: -45}
+    {name: 'City overview', center: CITY_LNGLAT, zoom: 12, pitch: 0, bearing: 0},
+    {name: CITY.studyArea, center: CITY_LNGLAT, zoom: 15.5, pitch: 45, bearing: -25},
+    {name: 'Southern pilot area', center: [CITY.longitude - 0.0032, CITY.latitude - 0.0078] as [number, number], zoom: 16.5, pitch: 60, bearing: 35},
+    {name: 'Eastern pilot area', center: [CITY.longitude + 0.0078, CITY.latitude + 0.0022] as [number, number], zoom: 16, pitch: 50, bearing: -45}
   ]
   const [material, setMaterial] = useState<'height' | 'stone' | 'clay' | 'architectural' | 'solar'>('architectural')
   const [lighting, setLighting] = useState<'day' | 'warm' | 'soft' | 'solar'>('day')
   const [solarHour, setSolarHour] = useState(12)
   const [solarDate, setSolarDate] = useState(() => dateInputValueForTimeZone('Asia/Kolkata'))
-  const solar = useMemo(() => solarPosition(solarDate, solarHour), [solarDate, solarHour])
-  const sunPath = useMemo(() => Array.from({length: 97}, (_, i) => solarPosition(solarDate, i / 4)), [solarDate])
+  const solarSite = useMemo(() => ({latitude: CITY.latitude, longitude: CITY.longitude, utcOffsetMinutes: utcOffsetMinutes(CITY.timezone, new Date(`${solarDate}T12:00:00Z`))}), [solarDate])
+  const solar = useMemo(() => solarPosition(solarDate, solarHour, solarSite), [solarDate, solarHour, solarSite])
+  const sunPath = useMemo(() => Array.from({length: 97}, (_, i) => solarPosition(solarDate, i / 4, solarSite)), [solarDate, solarSite])
   const [showShadows, setShowShadows] = useState(false)
   const [geographyMode, setGeographyMode] = useState(false)
   const [geographyStatus, setGeographyStatus] = useState('')
@@ -188,7 +212,7 @@ export default function CityMap3D() {
       if (!response.ok) throw new Error('Simulation unavailable')
       return response.json()
     }
-    void Promise.all([load('/data/traffic_roads.geojson'),load('/data/traffic_timeline.json')]).then(([network,timeline]) => {
+    void Promise.all([load(dataUrl('traffic_roads.geojson')),load(dataUrl('traffic_timeline.json'))]).then(([network,timeline]) => {
       if (controller.signal.aborted) return
       if (!Array.isArray(network.features) || !Array.isArray(timeline.frames) || !timeline.frames.length) throw new Error('Invalid simulation')
       setTrafficData({network,frames:timeline.frames})
@@ -320,13 +344,13 @@ export default function CityMap3D() {
       if (!response.ok) throw new Error('Dataset unavailable')
       return response.json()
     }
-    void Promise.all([load('/data/traffic_roads.geojson'),load('/api/v1/flood/scenario?intensity_mm_h=50&duration_minutes=120&drainage_mm_h=10&runoff_coefficient=0.8')]).then(([network, scenario]) => {
+    void Promise.all([load(dataUrl('traffic_roads.geojson')),load('/api/v1/flood/scenario?intensity_mm_h=50&duration_minutes=120&drainage_mm_h=10&runoff_coefficient=0.8')]).then(([network, scenario]) => {
       if (controller.signal.aborted) return
       const scores = new Map<string,number>(scenario.roads.filter((r: {score: unknown}) => typeof r.score === 'number' && Number.isFinite(r.score)).map((r: {road_id:string;score:number}) => [r.road_id,r.score]))
       const features = (network.features as GeoJSON.Feature<GeoJSON.LineString>[]).filter(f => f.geometry?.type === 'LineString' && scores.has(String(f.properties?.edge_id))).map(f => ({...f,properties:{...f.properties,score:scores.get(String(f.properties?.edge_id))}}))
       map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features}})
       map.addLayer({id,type:'line',source:id,paint:{'line-color':['step',['get','score'],'#16a34a',20,'#eab308',40,'#ea580c',60,'#dc2626'],'line-width':4,'line-opacity':0.85}})
-      setFloodStatus(features.length + ' modeled road segments matched; central Nagpur only')
+      setFloodStatus(features.length + ` modeled road segments matched; ${CITY.studyArea} only`)
     }).catch(() => {if (!controller.signal.aborted) setFloodStatus('Flood scenario unavailable. Toggle off and on to retry.')})
     return () => {
       controller.abort()
@@ -352,7 +376,7 @@ export default function CityMap3D() {
   }, [visibleBuildings])
   const solarHotspots = useMemo(() => {
     const cells = new Map<string, {lng:number; lat:number; total:number; count:number; high:number}>()
-    const dx = 500 / (111320 * Math.cos(21.1458 * Math.PI / 180)), dy = 500 / 111320
+    const dx = 500 / (111320 * Math.cos(CITY.latitude * Math.PI / 180)), dy = 500 / 111320
     for (const feature of visibleBuildings) {
       const capacity = feature.properties?.solar_kwp
       if (typeof capacity !== 'number' || !Number.isFinite(capacity) || capacity <= 0) continue
@@ -363,9 +387,9 @@ export default function CityMap3D() {
       if (!points.length || !points.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1]))) continue
       const lng = points.reduce((sum,p)=>sum+p[0],0)/points.length
       const lat = points.reduce((sum,p)=>sum+p[1],0)/points.length
-      const x = Math.floor((lng-79.0882)/dx), y = Math.floor((lat-21.1458)/dy)
+      const x = Math.floor((lng-CITY.longitude)/dx), y = Math.floor((lat-CITY.latitude)/dy)
       const key = x + '/' + y
-      const cell = cells.get(key) ?? {lng:79.0882+(x+.5)*dx,lat:21.1458+(y+.5)*dy,total:0,count:0,high:0}
+      const cell = cells.get(key) ?? {lng:CITY.longitude+(x+.5)*dx,lat:CITY.latitude+(y+.5)*dy,total:0,count:0,high:0}
       cell.total += capacity
       cell.count++
       if (capacity >= 100) cell.high++
@@ -385,7 +409,7 @@ export default function CityMap3D() {
       if(map.getSource(id))map.removeSource(id)
     }
     const file=satelliteLayer==='ndvi'?'ndvi_grid':satelliteLayer==='heat'?'temperature_grid':'landcover_grid'
-    fetch('/data/satellite/'+file+'.geojson',{signal:controller.signal}).then(r=>{
+    fetch(dataUrl('satellite/'+file+'.geojson'),{signal:controller.signal}).then(r=>{
       if(!r.ok)throw Error('Unavailable')
       return r.json()
     }).then(g=>{
@@ -413,7 +437,7 @@ export default function CityMap3D() {
     const map = mapRef.current
     if (!ready || !map) return
     const id = 'solar-capacity-zones'
-    const dx = 250 / (111320 * Math.cos(21.1458 * Math.PI / 180)), dy = 250 / 111320
+    const dx = 250 / (111320 * Math.cos(CITY.latitude * Math.PI / 180)), dy = 250 / 111320
     const data: GeoJSON.FeatureCollection = {type:'FeatureCollection',features: showSolarZones && material === 'solar' ? solarHotspots.map((cell,index)=>({
       type:'Feature',geometry:{type:'Polygon',coordinates:[[[cell.lng-dx,cell.lat-dy],[cell.lng+dx,cell.lat-dy],[cell.lng+dx,cell.lat+dy],[cell.lng-dx,cell.lat+dy],[cell.lng-dx,cell.lat-dy]]]},
       properties:{rank:index+1,total:cell.total,count:cell.count,high:cell.high}
@@ -509,7 +533,7 @@ export default function CityMap3D() {
           }
         ]
       },
-      center: [79.0882, 21.1458],
+      center: CITY_LNGLAT,
       zoom: 17.5,
       pitch: 50,
       bearing: -25,
@@ -530,7 +554,7 @@ export default function CityMap3D() {
       tileRequest = request
       try {
         if (!manifest) {
-          const response = await fetch('/data/city-buildings/manifest.json', {signal: request.signal})
+          const response = await fetch(dataUrl('city-buildings/manifest.json'), {signal: request.signal})
           if (!response.ok) throw new Error('Manifest unavailable')
           manifest = await response.json()
         }
@@ -560,7 +584,7 @@ export default function CityMap3D() {
             tileCache.set(tile, cached)
             return cached
           }
-          const response = await fetch(`/data/city-buildings/${tile}`, {signal: request.signal})
+          const response = await fetch(dataUrl(`city-buildings/${tile}`), {signal: request.signal})
           if (!response.ok) throw new Error('Building tile unavailable')
           const collection = await response.json() as GeoJSON.FeatureCollection
           if (!disposed && !request.signal.aborted) {
@@ -624,7 +648,7 @@ export default function CityMap3D() {
     map.on('load', () => {
       map.addSource('buildings', {
         type: 'geojson',
-        data: '/data/nagpur_buildings.geojson'
+        data: dataUrl(DATA_FILES.buildings)
       })
 
       map.addSource('building-shadows', {type: 'geojson', data: {type: 'FeatureCollection', features: []}})
@@ -671,11 +695,11 @@ export default function CityMap3D() {
           geometry: {
             type: 'Polygon',
             coordinates: [[
-              [79.075, 21.135],
-              [79.100, 21.135],
-              [79.100, 21.155],
-              [79.075, 21.155],
-              [79.075, 21.135]
+              [PILOT_BOUNDS[1], PILOT_BOUNDS[0]],
+              [PILOT_BOUNDS[3], PILOT_BOUNDS[0]],
+              [PILOT_BOUNDS[3], PILOT_BOUNDS[2]],
+              [PILOT_BOUNDS[1], PILOT_BOUNDS[2]],
+              [PILOT_BOUNDS[1], PILOT_BOUNDS[0]]
             ]]
           }
         }
@@ -1225,7 +1249,7 @@ export default function CityMap3D() {
     const map = mapRef.current
     if (!ready || !map || !geographyMode) return
     const controller = new AbortController()
-    const query = '[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk|residential|unclassified|living_street|service)$"](21.10,79.03,21.19,79.15);way["natural"="water"](21.10,79.03,21.19,79.15);way["leisure"~"^(park|garden|recreation_ground|pitch)$"](21.10,79.03,21.19,79.15);way["landuse"~"^(forest|grass)$"](21.10,79.03,21.19,79.15);way["natural"="wood"](21.10,79.03,21.19,79.15););out geom 2500;'
+    const query = `[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk|residential|unclassified|living_street|service)$"](${CORE_BOUNDS.join(',')});way["natural"="water"](${CORE_BOUNDS.join(',')});way["leisure"~"^(park|garden|recreation_ground|pitch)$"](${CORE_BOUNDS.join(',')});way["landuse"~"^(forest|grass)$"](${CORE_BOUNDS.join(',')});way["natural"="wood"](${CORE_BOUNDS.join(',')}););out geom 2500;`
     type GeographyResponse = {elements: {id:number; tags?:Record<string,string>; geometry?:{lat:number;lon:number}[]}[]; remark?:string}
     const cacheKey = 'urbantwin:geography:v1:' + query
     const readCache = (): GeographyResponse | undefined => {
@@ -1240,7 +1264,7 @@ export default function CityMap3D() {
     let geographySource = 'Live OpenStreetMap'
     const loadGeography = async (): Promise<GeographyResponse> => {
       try {
-        const response = await fetch(`${import.meta.env.BASE_URL}data/nagpur-geography.json`, {signal:controller.signal})
+        const response = await fetch(dataUrl(DATA_FILES.geography), {signal:controller.signal})
         if (!response.ok) throw new Error('Snapshot unavailable')
         const local: GeographyResponse = await response.json()
         if (!Array.isArray(local.elements) || !local.elements.length || local.elements.length > 2500 || local.remark || !local.elements.every(e => e && Number.isInteger(e.id) && Array.isArray(e.geometry) && e.geometry.length >= 2 && e.geometry.every(p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon)))) throw new Error('Invalid snapshot')
@@ -1267,10 +1291,10 @@ export default function CityMap3D() {
       } catch (error) {
         if (controller.signal.aborted) throw error
         const center = map.getCenter()
-        const lat = Math.max(21.10, Math.min(21.19, center.lat))
-        const lon = Math.max(79.03, Math.min(79.15, center.lng))
-        const bbox = [Math.max(21.10,lat-0.015),Math.max(79.03,lon-0.015),Math.min(21.19,lat+0.015),Math.min(79.15,lon+0.015)].join(',')
-        const smaller = query.split('21.10,79.03,21.19,79.15').join(bbox)
+        const lat = Math.max(CORE_BOUNDS[0], Math.min(CORE_BOUNDS[2], center.lat))
+        const lon = Math.max(CORE_BOUNDS[1], Math.min(CORE_BOUNDS[3], center.lng))
+        const bbox = [Math.max(CORE_BOUNDS[0],lat-0.015),Math.max(CORE_BOUNDS[1],lon-0.015),Math.min(CORE_BOUNDS[2],lat+0.015),Math.min(CORE_BOUNDS[3],lon+0.015)].join(',')
+        const smaller = query.split(CORE_BOUNDS.join(',')).join(bbox)
         setGeographyStatus('Retrying geographic overlay for a smaller area…')
         try {
           return await request('https://overpass.kumi.systems/api/interpreter', smaller)
@@ -1630,7 +1654,7 @@ export default function CityMap3D() {
             <h4 style={{gridColumn:'1 / -1',margin:0}}>Camera presets</h4>
             <button disabled={!ready} onClick={() => {
               stopTour()
-              mapRef.current?.flyTo({center: [79.0882, 21.1458], zoom: 11.5, pitch: 0, bearing: 0, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200})
+              mapRef.current?.flyTo({center: CITY_LNGLAT, zoom: 11.5, pitch: 0, bearing: 0, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200})
             }}>City overview</button>
             <button disabled={!ready} onClick={() => changeCamera(0, 15)}>Top-down overview</button>
             <button disabled={!ready} onClick={() => changeCamera(50, 16)}>Aerial view</button>
@@ -1664,7 +1688,7 @@ export default function CityMap3D() {
         {material === 'architectural' && threePreview && showBuildings && <span aria-live="off">Map render rate: {renderRate === null ? 'Move the map to sample' : renderRate + ' FPS (last movement sample)'}</span>}
         {material === 'architectural' && <label><input type="checkbox" checked={threePreview} disabled={!showBuildings} onChange={e => setThreePreview(e.target.checked)}/> Detailed 3D facades near camera (up to 1,800 meshes depending on zoom, CPU and reported memory; native buildings elsewhere)</label>}
         <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
-        {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><svg viewBox="0 0 240 94" role="img" aria-label="Daily solar elevation trajectory in IST" style={{width:'100%',maxWidth:320}}><path d="M 12 72 H 228" stroke="currentColor" opacity={0.4}/><polyline fill="none" stroke="#c58d59" strokeWidth={2} strokeDasharray="3 3" points={sunPath.map((p,i) => (12+i*216/96)+','+(72-Math.max(0,p.elevation)*60/90)).join(' ')}/>{solar.elevation > 0 && <circle cx={12+solarHour*9} cy={72-solar.elevation*60/90} r={5} fill="#e6ad46"/>}<g fill="currentColor" fontSize={9}><text x={12} y={86}>00</text><text x={66} y={86}>06</text><text x={120} y={86}>12</text><text x={174} y={86}>18</text><text x={218} y={86}>24</text></g></svg><p>Approximate astronomical position for central Nagpur. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
+        {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><svg viewBox="0 0 240 94" role="img" aria-label="Daily solar elevation trajectory in IST" style={{width:'100%',maxWidth:320}}><path d="M 12 72 H 228" stroke="currentColor" opacity={0.4}/><polyline fill="none" stroke="#c58d59" strokeWidth={2} strokeDasharray="3 3" points={sunPath.map((p,i) => (12+i*216/96)+','+(72-Math.max(0,p.elevation)*60/90)).join(' ')}/>{solar.elevation > 0 && <circle cx={12+solarHour*9} cy={72-solar.elevation*60/90} r={5} fill="#e6ad46"/>}<g fill="currentColor" fontSize={9}><text x={12} y={86}>00</text><text x={66} y={86}>06</text><text x={120} y={86}>12</text><text x={174} y={86}>18</text><text x={218} y={86}>24</text></g></svg><p>Approximate astronomical position for {CITY.studyArea}. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
         {lighting === 'solar' && <><label><input type="checkbox" checked={showShadows} disabled={terrainEnabled} onChange={e => setShowShadows(e.target.checked)}/> Show approximate building shadows</label>{showShadows && <p>{solar.elevation < 5 ? 'Shadows hidden below 5° solar elevation.' : 'Illustrative flat-ground shadows at zoom 14.5+; limited to 2,000 loaded buildings, 30,000 polygons and 250 m shadow length. No terrain or occlusion modelling.'}</p>}</>}
         <div>
           <h4>Terrain elevation</h4>
@@ -1672,7 +1696,7 @@ export default function CityMap3D() {
           {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
           {terrainEnabled && <><label><input type="checkbox" checked={showContours} onChange={e=>setShowContours(e.target.checked)}/> Local elevation contours</label>{showContours && <><label>Contour interval <select value={contourInterval} onChange={e=>setContourInterval(Number(e.target.value))}>{[5,10,20].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><p>Approximate DEM contours near map centre; not surveyed elevations.</p></>}</>}
           <label><input type="checkbox" checked={showWeather} onChange={e=>{setWeather(null);setWeatherStatus(e.target.checked?'Loading weather model…':'');setShowWeather(e.target.checked)}}/> Regional weather</label>
-          {showWeather && <section aria-label="Regional weather"><p role="status">{weatherStatus}</p><p>{weather?.source ?? 'Open-Meteo / MET Norway'} modeled conditions near central Nagpur; not station observations or street-level measurements.</p>{weather && <><p>{new Date(weather.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p><dl>{[['temperature_2m','Temperature'],['relative_humidity_2m','Humidity'],['wind_speed_10m','Wind speed'],['wind_direction_10m','Wind from (degrees clockwise from north)'],['precipitation','Precipitation']].map(([key,label])=><div key={key}><dt>{label}</dt><dd>{typeof weather.values[key]==='number' && Number.isFinite(weather.values[key]) ? weather.values[key]?.toFixed(1)+' '+weather.units[key] : 'Unavailable'}</dd></div>)}</dl><div style={{display:'grid',gap:8}}>
+          {showWeather && <section aria-label="Regional weather"><p role="status">{weatherStatus}</p><p>{weather?.source ?? 'Open-Meteo / MET Norway'} modeled conditions near {CITY.studyArea}; not station observations or street-level measurements.</p>{weather && <><p>{new Date(weather.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p><dl>{[['temperature_2m','Temperature'],['relative_humidity_2m','Humidity'],['wind_speed_10m','Wind speed'],['wind_direction_10m','Wind from (degrees clockwise from north)'],['precipitation','Precipitation']].map(([key,label])=><div key={key}><dt>{label}</dt><dd>{typeof weather.values[key]==='number' && Number.isFinite(weather.values[key]) ? weather.values[key]?.toFixed(1)+' '+weather.units[key] : 'Unavailable'}</dd></div>)}</dl><div style={{display:'grid',gap:8}}>
             {(() => {
               const direction = weather.values.wind_direction_10m
               const speed = weather.values.wind_speed_10m
@@ -1697,7 +1721,7 @@ export default function CityMap3D() {
           <h4>Geographic features</h4>
           <label><input type="checkbox" disabled={!ready} checked={geographyMode} onChange={e => {setGeographyStatus(e.target.checked ? 'Loading geographic features…' : ''); setGeographyMode(e.target.checked)}}/> Roads, water, parks and vegetation</label>
 
-          <p>Optional OSM overlay for central Nagpur, capped at 2,500 ways; not complete city coverage. Road widths and dashed center markings are illustrative, not surveyed lane layouts.</p>
+          <p>Optional OSM overlay for {CITY.studyArea}, capped at 2,500 ways; not complete city coverage. Road widths and dashed center markings are illustrative, not surveyed lane layouts.</p>
         </div>
         <div>
           <h4>Distance measurement</h4>
@@ -1718,9 +1742,9 @@ export default function CityMap3D() {
           <p role="status">{tourLabel || 'Explore four viewpoints or up to six matching OSM landmarks.'}</p>
         </div>
         <button disabled={!ready} aria-pressed={showCityTitle} onClick={() => {
-          if (!showCityTitle) mapRef.current?.flyTo({center: [79.0882, 21.1458], zoom: 15.5, pitch: 45, bearing: 0, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200})
+          if (!showCityTitle) mapRef.current?.flyTo({center: CITY_LNGLAT, zoom: 15.5, pitch: 45, bearing: 0, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200})
           setShowCityTitle(!showCityTitle)
-        }}>{showCityTitle ? 'Hide' : 'Show'} 3D NAGPUR title</button>
+        }}>{showCityTitle ? 'Hide' : 'Show'} 3D {CITY_TITLE} title</button>
         {showCityTitle && <div><label>Title elevation · {titleHeight} m<input aria-label="Title elevation" type="range" min={100} max={250} step={10} value={titleHeight} onChange={e => setTitleHeight(Number(e.target.value))}/></label><label>Title finish<select value={titleColor} onChange={e => setTitleColor(e.target.value)}><option value="#c58d59">Bronze</option><option value="#e6e4dc">Ivory</option><option value="#365b48">Forest green</option></select></label><button onClick={() => {setTitleHeight(100); setTitleColor('#c58d59')}}>Reset title</button><p>Decorative trial lettering · not a real structure · visible at zoom 13–17.</p></div>}
 
         <div className="map-controls">
@@ -1728,7 +1752,7 @@ export default function CityMap3D() {
             disabled={!ready}
             onClick={() => {
               mapRef.current?.fitBounds(
-                [[79.075, 21.135], [79.100, 21.155]],
+                [[PILOT_BOUNDS[1], PILOT_BOUNDS[0]], [PILOT_BOUNDS[3], PILOT_BOUNDS[2]]],
                 {
                   padding: 40,
                   pitch: 0,
@@ -1740,7 +1764,7 @@ export default function CityMap3D() {
           >
             Study Area
           </button>
-          <button disabled={!ready} onClick={() => mapRef.current?.flyTo({center:[79.0882,21.1458],zoom:11.5,pitch:0,bearing:0})}>City overview</button>
+          <button disabled={!ready} onClick={() => mapRef.current?.flyTo({center:CITY_LNGLAT,zoom:11.5,pitch:0,bearing:0})}>City overview</button>
           <p>Expanded OSM building coverage loads as you navigate. The outlined area remains the original research pilot.</p>
 
           <button disabled={!ready}

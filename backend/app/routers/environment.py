@@ -68,7 +68,8 @@ class WeatherService(AirQualityService):
         import json
         from datetime import datetime, timezone
         from urllib.request import Request, urlopen
-        url = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=21.1458&lon=79.0882'
+        from ai_engine.config import city
+        url = f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={city()['latitude']}&lon={city()['longitude']}"
         request = Request(url, headers={'User-Agent': 'UrbanTwinAI/1.0 (https://github.com/samyak1hub/UrbanTwinAI)'})
         with urlopen(request, timeout=5) as response:
             raw = response.read(1048577)
@@ -106,8 +107,9 @@ class WeatherService(AirQualityService):
         from urllib.error import HTTPError
         import json
         import time
+        from ai_engine.config import city
         url = 'https://api.open-meteo.com/v1/forecast?' + urlencode(dict(
-            latitude=21.1458, longitude=79.0882, timezone='GMT', wind_speed_unit='kmh', temperature_unit='celsius', precipitation_unit='mm',
+            latitude=city()['latitude'], longitude=city()['longitude'], timezone='GMT', wind_speed_unit='kmh', temperature_unit='celsius', precipitation_unit='mm',
             current='temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation'))
         for attempt in range(2):
             try:
@@ -126,8 +128,9 @@ class WeatherService(AirQualityService):
     def normalize(data):
         import math
         from datetime import datetime, timezone
+        from ai_engine.config import city
         lat, lon = float(data['latitude']), float(data['longitude'])
-        if not math.isfinite(lat) or not math.isfinite(lon) or abs(lat-21.1458)>0.5 or abs(lon-79.0882)>0.5 or data['utc_offset_seconds'] != 0:
+        if not math.isfinite(lat) or not math.isfinite(lon) or abs(lat-city()['latitude'])>0.5 or abs(lon-city()['longitude'])>0.5 or data['utc_offset_seconds'] != 0:
             raise ValueError('Invalid grid or timezone')
         current = data['current']
         stamp = datetime.fromisoformat(current['time'])

@@ -7,6 +7,7 @@ import TrafficMap from './TrafficMap'
 import type { RoadNetwork, RoadMetrics } from './TrafficMap'
 
 import './PredictiveTraffic.css'
+import { dataUrl } from '../config'
 
 type Prediction = {
   road_id: string
@@ -121,7 +122,7 @@ export default function PredictiveTraffic() {
 
     Promise.all([
       getJSON<RoadNetwork>(
-        '/data/traffic_roads.geojson',
+        dataUrl('traffic_roads.geojson'),
         controller.signal
       ),
       getJSON<{ scenarios: Scenario[] }>(

@@ -1,0 +1,14 @@
+{
+  "source": "UrbanTwin demo generator (scripts/generate_demo_city.py)",
+  "license": "CC0 - synthetic data",
+  "attribution": "Synthetic demo data - generated, not real observations",
+  "acquisition_utc": "2026-11-28T05:10:00Z",
+  "year": 2026,
+  "valid_fraction": 1.0,
+  "mean_ndvi": 0.29053375,
+  "median_ndvi": 0.2746,
+  "ndvi_above_0_3_fraction": 0.37,
+  "resolution_m": 200,
+  "scope": "Synthetic demo grid over the Testville core; not satellite imagery",
+  "cell_count": 400
+}

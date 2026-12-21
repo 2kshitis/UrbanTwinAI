@@ -1,0 +1,14 @@
+# Render Blueprint: one Docker web service that serves both the API and the dashboard.
+# In Render: New > Blueprint > pick this repository. See DEPLOY.md.
+services:
+  - type: web
+    name: urbantwinai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      # Which city settings to build and run with. Use config/testville.json for the demo city.
+      - key: URBANTWIN_CONFIG
+        value: config/urbantwin.json

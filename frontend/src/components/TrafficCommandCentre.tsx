@@ -15,6 +15,7 @@ import type {
 } from './TrafficMap'
 
 import './TrafficCommandCentre.css'
+import { CITY, dataUrl, moduleEnabledInConfig } from '../config'
 
 type Frame = {
   begin: number
@@ -48,13 +49,13 @@ export default function TrafficCommandCentre() {
     const controller = new AbortController()
 
     Promise.all([
-      fetch('/data/traffic_roads.geojson', {
+      fetch(dataUrl('traffic_roads.geojson'), {
         signal: controller.signal
       }).then(response => {
         if (!response.ok) throw new Error('Road network unavailable')
         return response.json()
       }),
-      fetch('/data/traffic_timeline.json', {
+      fetch(dataUrl('traffic_timeline.json'), {
         signal: controller.signal
       }).then(response => {
         if (!response.ok) throw new Error('Timeline unavailable')
@@ -182,7 +183,7 @@ export default function TrafficCommandCentre() {
           <h2>Road network replay</h2>
 
           <p>
-            Explore simulated traffic conditions across Nagpur.
+            Explore simulated traffic conditions across {CITY.name}.
           </p>
         </div>
 
@@ -425,7 +426,7 @@ export default function TrafficCommandCentre() {
         </div>
       </div>
 
-      <PredictiveTraffic />
+      {moduleEnabledInConfig('traffic_ai') && <PredictiveTraffic />}
 
       <footer className="mobility-footer">
         <Activity size={14} />

@@ -1,0 +1,14 @@
+{
+  "pack": "Testville",
+  "synthetic": true,
+  "warning": "Synthetic demo data - generated, not real observations",
+  "generator": "UrbanTwin demo generator (scripts/generate_demo_city.py)",
+  "seed": 7,
+  "generated_at": "2026-12-17T18:27:32+00:00",
+  "counts": {
+    "road_edges": 624,
+    "junctions": 169,
+    "buildings": 1742,
+    "landmarks": 38
+  }
+}

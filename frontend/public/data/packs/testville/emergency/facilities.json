@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "id": "demo:1",
+      "kind": "hospital",
+      "lat": 26.6215271,
+      "lon": 71.3756793,
+      "name": "Testville General Hospital"
+    },
+    {
+      "id": "demo:2",
+      "kind": "hospital",
+      "lat": 26.6323069,
+      "lon": 71.3877372,
+      "name": "Northside Hospital"
+    },
+    {
+      "id": "demo:3",
+      "kind": "hospital",
+      "lat": 26.6242221,
+      "lon": 71.3666358,
+      "name": "Riverside Medical Centre"
+    },
+    {
+      "id": "demo:23",
+      "kind": "police",
+      "lat": 26.6242221,
+      "lon": 71.3786937,
+      "name": "Central Police Station"
+    },
+    {
+      "id": "demo:24",
+      "kind": "police",
+      "lat": 26.6161373,
+      "lon": 71.3937661,
+      "name": "East Police Post"
+    },
+    {
+      "id": "demo:25",
+      "kind": "fire_station",
+      "lat": 26.626917,
+      "lon": 71.3847227,
+      "name": "Testville Fire Station 1"
+    },
+    {
+      "id": "demo:26",
+      "kind": "fire_station",
+      "lat": 26.6161373,
+      "lon": 71.3696503,
+      "name": "Testville Fire Station 2"
+    }
+  ],
+  "at": "2026-12-01T00:00:00+00:00",
+  "source": "UrbanTwin demo generator (scripts/generate_demo_city.py)",
+  "license": "CC0 - synthetic data",
+  "attribution": "Synthetic demo data - generated, not real observations",
+  "operational_availability_verified": false
+}

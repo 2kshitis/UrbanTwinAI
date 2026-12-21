@@ -147,7 +147,9 @@ The repository CI workflows validate backend behavior, frontend lint and TypeScr
 - [API Reference](docs/TRAFFIC_API.md)
 - [External Benchmark Study](docs/TRAFFIC_EXTERNAL_BENCHMARK.md)
 - [Automated Testing](docs/TESTING.md)
+- [Deploy to Render or Vercel (step by step)](DEPLOY.md)
 - [Deployment Guide](docs/DEPLOYMENT.md)
+- [Adding a City (and the synthetic demo pack)](docs/ADDING_A_CITY.md)
 - [Benchmark Evidence](docs/benchmarks/)
 - [v1.0 Release Readiness Checkpoint](docs/V1_RELEASE_READINESS.md)
 

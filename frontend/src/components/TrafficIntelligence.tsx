@@ -8,6 +8,7 @@ import {
   CartesianGrid, Tooltip,
   ResponsiveContainer, Cell
 } from 'recharts'
+import { CITY, dataUrl } from '../config'
 
 interface Scenario {
   id: string
@@ -45,7 +46,7 @@ export default function TrafficIntelligence() {
   useEffect(() => {
     const controller = new AbortController()
 
-    fetch('/data/traffic_analytics.json', {
+    fetch(dataUrl('traffic_analytics.json'), {
       signal: controller.signal
     })
       .then(response => {
@@ -136,14 +137,14 @@ export default function TrafficIntelligence() {
           </span>
           <h2>Simulation scenario comparison</h2>
           <p>
-            Experimental traffic simulation across
-            central Nagpur.
+            Experimental traffic simulation across{' '}
+            {CITY.studyArea}.
           </p>
         </div>
 
         <a
           className="traffic-download"
-          href="/data/traffic_analytics.json"
+          href={dataUrl('traffic_analytics.json')}
           download
         >
           <Download size={16}/>

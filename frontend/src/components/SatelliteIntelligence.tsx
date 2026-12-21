@@ -5,6 +5,7 @@ import SatelliteLandcover from './SatelliteLandcover'
 import SatelliteCombined from './SatelliteCombined'
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet'
 import type { FeatureCollection } from 'geojson'
+import { CITY_LATLNG, dataUrl } from '../config'
 
 type Summary = { mean_ndvi: number; median_ndvi: number; valid_fraction: number; ndvi_above_0_3_fraction: number; acquisition_utc: string; source: string; scope: string }
 type Grid = FeatureCollection & { metadata: Summary }
@@ -15,7 +16,7 @@ export default function SatelliteIntelligence() {
   const [error, setError] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/data/satellite/ndvi_grid.geojson', {signal: controller.signal})
+    fetch(dataUrl('satellite/ndvi_grid.geojson'), {signal: controller.signal})
       .then(r => { if (!r.ok) throw new Error('Unavailable'); return r.json() })
       .then((g: Grid) => { if (controller.signal.aborted) return
         const m = g?.metadata
@@ -39,7 +40,7 @@ export default function SatelliteIntelligence() {
         <article><p>Valid pixels</p><h2>{(grid.metadata.valid_fraction*100).toFixed(1)}%</h2></article>
         <article><p>Pixels above NDVI 0.3</p><h2>{(grid.metadata.ndvi_above_0_3_fraction*100).toFixed(1)}%</h2></article>
       </div>
-      <MapContainer center={[21.1458,79.0882]} zoom={13} scrollWheelZoom={false} style={{height:480,width:'100%'}}>
+      <MapContainer center={CITY_LATLNG} zoom={13} scrollWheelZoom={false} style={{height:480,width:'100%'}}>
         <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/>
         <GeoJSON data={grid} style={f => ({color:color((typeof f?.properties?.mean_ndvi === 'number' ? f.properties.mean_ndvi : NaN)),weight:0.5,fillOpacity:.75})}
           onEachFeature={(f,layer) => layer.bindPopup('Mean NDVI: '+(typeof f.properties?.mean_ndvi === 'number' && Number.isFinite(f.properties.mean_ndvi) && Math.abs(f.properties.mean_ndvi)<=1 ? f.properties.mean_ndvi.toFixed(3) : 'Unavailable')+' · Valid: '+(typeof f.properties?.valid_fraction === 'number' && f.properties.valid_fraction>=0 && f.properties.valid_fraction<=1 ? (f.properties.valid_fraction*100).toFixed(1)+'%' : 'Unavailable'))}/>

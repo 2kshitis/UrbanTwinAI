@@ -41,8 +41,10 @@ def scenario(response: Response,
     from ai_engine.flood.mobility import couple
     traffic_payload = {}
     flood_payload = {}
+    from ai_engine.config import module_enabled
     try:
-        traffic_payload = predict_frame(traffic_scenario, minute)
+        if module_enabled("traffic_ai"):
+            traffic_payload = predict_frame(traffic_scenario, minute)
     except Exception:
         log.exception("Traffic scenario unavailable")
     try:

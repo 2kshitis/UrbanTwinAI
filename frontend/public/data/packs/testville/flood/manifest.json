@@ -1,0 +1,5 @@
+{
+  "source": "UrbanTwin demo generator (scripts/generate_demo_city.py)",
+  "note": "Synthetic demo data - generated, not real observations",
+  "waterways": 1
+}

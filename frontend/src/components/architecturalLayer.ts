@@ -3,9 +3,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { MercatorCoordinate } from 'maplibre-gl'
 import type { CustomLayerInterface } from 'maplibre-gl'
 import { createArchitecturalGeometry } from './architecturalGeometry'
+import { CITY_LNGLAT } from '../config'
 
-export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 'day' | 'warm' | 'soft' | 'solar' = 'day', solar = {elevation: 45, azimuth: 135}, sunPath: {elevation: number; azimuth: number}[] = [], center: [number, number] = [79.0882, 21.1458], groundOffsets?: ReadonlyMap<string, number>): CustomLayerInterface {
-  const origin = MercatorCoordinate.fromLngLat([79.0882, 21.1458])
+export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 'day' | 'warm' | 'soft' | 'solar' = 'day', solar = {elevation: 45, azimuth: 135}, sunPath: {elevation: number; azimuth: number}[] = [], center: [number, number] = CITY_LNGLAT, groundOffsets?: ReadonlyMap<string, number>): CustomLayerInterface {
+  const origin = MercatorCoordinate.fromLngLat(CITY_LNGLAT)
   const scale = origin.meterInMercatorCoordinateUnits()
   const transform = new Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(
     // East, north, up to Mercator east, south, up.

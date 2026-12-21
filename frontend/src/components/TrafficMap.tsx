@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection, LineString } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { CITY, CITY_LNGLAT } from '../config'
 
 maplibregl.setWorkerUrl('/workers/maplibre-gl-worker.mjs')
 
@@ -65,6 +66,14 @@ export default function TrafficMap({
   const [error, setError] = useState('')
   const [contextLost, setContextLost] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  // Extent of the road network, for the plain fallback drawing when WebGL is unavailable.
+  const extent = useMemo(() => {
+    let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity
+    for (const feature of network.features) for (const [x, y] of feature.geometry.coordinates) {
+      west = Math.min(west, x); east = Math.max(east, x); south = Math.min(south, y); north = Math.max(north, y)
+    }
+    return { west, north, width: Math.max(east - west, 1e-9), height: Math.max(north - south, 1e-9) }
+  }, [network])
 
   useEffect(() => {
     selectRef.current = onSelect
@@ -77,7 +86,7 @@ export default function TrafficMap({
     try {
     map = new maplibregl.Map({
       container: container.current,
-      center: [79.0882, 21.1458],
+      center: CITY_LNGLAT,
       zoom: 14.3,
       pitch: 25,
       bearing: -12,
@@ -295,7 +304,7 @@ export default function TrafficMap({
       {contextLost && <div style={{position:'absolute', inset:0, background:'#152820', color:'#fff', padding:16, display:'flex', flexDirection:'column', zIndex:2}}>
         <p>Graphics context unavailable. Showing local road geometry without background tiles.</p>
         <svg viewBox="0 0 800 440" style={{width:'100%', flex:1, minHeight:0}} aria-label="Fallback road network">
-          {network.features.map(f => <polyline key={f.properties.edge_id} points={f.geometry.coordinates.map(([x,y]) => `${(x-79.049196)/0.065622*800},${(21.164306-y)/0.033711*440}`).join(' ')} fill="none" stroke={selected===f.properties.edge_id?'#fff':'#729b87'} strokeWidth={selected===f.properties.edge_id?4:1.2} onClick={()=>onSelect(f.properties.edge_id)}/>)}
+          {network.features.map(f => <polyline key={f.properties.edge_id} points={f.geometry.coordinates.map(([x,y]) => `${(x-extent.west)/extent.width*800},${(extent.north-y)/extent.height*440}`).join(' ')} fill="none" stroke={selected===f.properties.edge_id?'#fff':'#729b87'} strokeWidth={selected===f.properties.edge_id?4:1.2} onClick={()=>onSelect(f.properties.edge_id)}/>)}
         </svg>
         <button onClick={()=>{setContextLost(false);setError('');setAttempt(a=>a+1)}}>Retry interactive map</button>
       </div>}
@@ -313,7 +322,7 @@ export default function TrafficMap({
 
       <div className="mobility-map-label">
         <span className="mobility-status-dot" />
-        NAGPUR / MOBILITY INTELLIGENCE
+        {CITY.name.toUpperCase()} / MOBILITY INTELLIGENCE
       </div>
     </div>
   )
