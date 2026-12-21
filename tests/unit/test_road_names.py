@@ -6,7 +6,7 @@ from simulation.traffic.scripts.enrich_road_names import enrich
 ROOT = Path(__file__).resolve().parents[2]
 
 def test_committed_names_match_osm():
-    data = json.loads((ROOT / "frontend/public/data/traffic_roads.geojson").read_text())
+    data = json.loads((ROOT / "frontend/public/data/traffic_roads.geojson").read_text(encoding="utf-8"))
     osm = ET.parse(ROOT / "simulation/traffic/network/nagpur.osm").getroot()
     original = json.loads(json.dumps(data))
     for feature in data["features"]:

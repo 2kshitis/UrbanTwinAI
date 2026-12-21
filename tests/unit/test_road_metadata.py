@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 def test_metadata_matches_source():
-    roads = json.loads((ROOT / "frontend/public/data/traffic_roads.geojson").read_text())
+    roads = json.loads((ROOT / "frontend/public/data/traffic_roads.geojson").read_text(encoding="utf-8"))
     ways = {w.get("id"): {t.get("k"):t.get("v") for t in w.findall("tag")} for w in ET.parse(ROOT / "simulation/traffic/network/nagpur.osm").getroot().findall("way")}
     assert len(roads["features"]) == 2811
     for feature in roads["features"]:
