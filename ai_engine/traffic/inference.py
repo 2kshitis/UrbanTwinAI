@@ -1,6 +1,7 @@
 import math
 import os
 from pathlib import Path
+from collections import OrderedDict
 from functools import lru_cache
 from threading import Lock
 import hashlib
@@ -339,8 +340,15 @@ def serialize_forecast(result):
     ).encode("utf-8")
 
 
-@lru_cache(maxsize=16)
-def _cached_forecast(scenario, minute):
+# Serialize cold computations on the small production instance, but never
+# hold the cache lock during model inference or serialization.
+_FORECAST_MISS_LOCK = Lock()
+_FORECAST_LIMIT = 16
+_forecasts = OrderedDict()
+_forecast_stats = {"hits": 0, "misses": 0}
+
+
+def _build_forecast(scenario, minute):
 
     result = _compute_prediction(
         scenario, minute
@@ -355,35 +363,45 @@ def _cached_forecast(scenario, minute):
 
 
 def forecast_cache_info():
-
     with FORECAST_CACHE_LOCK:
-        return _cached_forecast.cache_info()._asdict()
+        return dict(_forecast_stats, maxsize=_FORECAST_LIMIT, currsize=len(_forecasts))
 
 
 def clear_forecast_cache():
+    with _FORECAST_MISS_LOCK, FORECAST_CACHE_LOCK:
+        _forecasts.clear()
+        _forecast_stats.update(hits=0, misses=0)
 
+
+def _lookup_forecast(key):
     with FORECAST_CACHE_LOCK:
-        _cached_forecast.cache_clear()
+        payload = _forecasts.get(key)
+        if payload is not None:
+            _forecasts.move_to_end(key)
+            _forecast_stats["hits"] += 1
+        return payload
 
 
 def predict_frame_json(scenario, minute):
+    key = (scenario, minute)
+    payload = _lookup_forecast(key)
+    if payload is not None:
+        return payload
 
-    with FORECAST_CACHE_LOCK:
+    with _FORECAST_MISS_LOCK:
+        # A previous waiter may have just populated this key.
+        payload = _lookup_forecast(key)
+        if payload is not None:
+            return payload
+        with FORECAST_CACHE_LOCK:
+            _forecast_stats["misses"] += 1
+        payload, inference_ms = _build_forecast(scenario, minute)
+        with FORECAST_CACHE_LOCK:
+            _forecasts[key] = payload
+            if len(_forecasts) > _FORECAST_LIMIT:
+                _forecasts.popitem(last=False)
 
-        previous_hits = (
-            _cached_forecast.cache_info().hits
-        )
-
-        payload, inference_ms = _cached_forecast(
-            scenario, minute
-        )
-
-        cache_hit = (
-            _cached_forecast.cache_info().hits
-            > previous_hits
-        )
-
-    if cache_hit or inference_ms is None:
+    if inference_ms is None:
         return payload
 
     marker = b'"inference_ms":0.0'
