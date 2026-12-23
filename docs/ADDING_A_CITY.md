@@ -20,7 +20,7 @@ URBANTWIN_CONFIG=config/testville.json .venv/bin/python -m uvicorn backend.app.m
 cd frontend && URBANTWIN_CONFIG=config/testville.json URBANTWIN_API=http://127.0.0.1:8001 npm run dev -- --port 5174 --bypass-lock
 ```
 
-`.claude/launch.json` has the same two servers as `backend-testville` and `frontend-testville`, so Nagpur (:5173) and Testville (:5174) can run side by side.
+For platform-independent local setup instructions (Linux, macOS and Windows PowerShell), including how to start the backend and frontend and switch to Testville, see [Local development quick start](LOCAL_DEVELOPMENT.md).
 
 Generator options: `--name`, `--slug`, `--lat`, `--lon`, `--timezone`, `--seed`.
 
