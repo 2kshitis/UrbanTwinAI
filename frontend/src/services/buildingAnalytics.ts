@@ -1,4 +1,4 @@
-import { dataUrl, DATA_FILES } from '../config'
+import { dataUrl, DATA_FILES } from '../config.ts'
 export type BuildingRecord = {
   name: string
   building: string
@@ -7,9 +7,10 @@ export type BuildingRecord = {
   osm_id: number
 }
 
-export async function loadBuildingAnalytics() {
+export async function loadBuildingAnalytics(signal?: AbortSignal) {
   const response = await fetch(
-    dataUrl(DATA_FILES.buildings)
+    dataUrl(DATA_FILES.buildings),
+    { signal }
   )
 
   if (!response.ok) {

@@ -20,17 +20,19 @@ export default function UrbanAnalytics() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    let active = true
+    const controller = new AbortController()
 
-    loadBuildingAnalytics()
+    loadBuildingAnalytics(controller.signal)
       .then(result => {
-        if (active) setData(result)
+        if (!controller.signal.aborted) setData(result)
       })
       .catch(() => {
-        if (active) setError('Unable to load dataset')
+        if (!controller.signal.aborted) {
+          setError('Unable to load dataset')
+        }
       })
 
-    return () => { active = false }
+    return () => { controller.abort() }
   }, [])
 
   if (error) return <p>{error}</p>
