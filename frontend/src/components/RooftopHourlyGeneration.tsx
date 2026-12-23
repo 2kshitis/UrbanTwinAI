@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react'
-
-type Hour = { interval_end_utc: string; generation_kwh: number | null }
-type Forecast = {
-  mode: 'live_forecast' | 'historical_forecast_replay'
-  balance: { rows: Hour[] }
-}
+import { forecastModeLabel, parseRooftopForecast } from './rooftopHourlyForecast.ts'
+import type { Forecast, Hour } from './rooftopHourlyForecast.ts'
 
 const intervalTime = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric',
@@ -24,11 +20,8 @@ export default function RooftopHourlyGeneration({ capacity, ratio }: { capacity:
       try {
         const response = await fetch('/api/v1/energy/scenario?' + query, { signal: controller.signal })
         if (!response.ok) throw new Error()
-        const data: Forecast = await response.json()
-        if (!['live_forecast', 'historical_forecast_replay'].includes(data.mode) ||
-          !Array.isArray(data.balance?.rows) || !data.balance.rows.length ||
-          !data.balance.rows.every(row => Number.isFinite(Date.parse(row.interval_end_utc)) &&
-            (row.generation_kwh === null || (Number.isFinite(row.generation_kwh) && row.generation_kwh >= 0)))) throw new Error()
+        const data = parseRooftopForecast(await response.json())
+        if (!data) throw new Error()
         if (!controller.signal.aborted) setForecast(data)
       } catch {
         if (!controller.signal.aborted) setFailed(true)
@@ -52,7 +45,7 @@ export default function RooftopHourlyGeneration({ capacity, ratio }: { capacity:
   const peakRow = validRows.reduce<Hour | null>((best, row) => !best || (row.generation_kwh ?? 0) > (best.generation_kwh ?? 0) ? row : best, null)
   const peak = Math.max(0.01, peakRow?.generation_kwh ?? 0)
   return <section aria-label="Hourly solar generation">
-    <h5>{forecast.mode === 'live_forecast' ? 'Live regional forecast' : 'Historical regional forecast replay'}</h5>
+    <h5>{forecastModeLabel(forecast.mode)}</h5>
     <p>Estimated generation uses regional solar radiation, roof capacity and performance ratio. Times mark the end of each hour in IST.</p>
     <dl>
       <dt>Generation across available intervals</dt>
