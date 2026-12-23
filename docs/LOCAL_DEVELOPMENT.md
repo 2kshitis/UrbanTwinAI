@@ -4,8 +4,10 @@ This guide runs the UrbanTwinAI backend and frontend directly on your computer. 
 
 ## Prerequisites
 
-- Python 3.10 or newer
-- Node.js 22.12 or newer (with npm)
+Use the versions that match the repository's Docker build:
+
+- Python **3.12**
+- Node.js **24** (npm is included)
 - Git
 
 Check the installed versions:
@@ -16,7 +18,7 @@ node --version
 npm --version
 ```
 
-On Windows, use `py --version` if the `python` command is not available.
+On Windows, use `py -3.12 --version` if the `python` command is not available.
 
 ## 1. Clone the repository
 
@@ -32,7 +34,7 @@ Create a virtual environment from the repository root.
 **Linux and macOS (bash/zsh):**
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r backend/requirements.txt
@@ -41,12 +43,36 @@ python -m pip install -r backend/requirements.txt
 **Windows (PowerShell):**
 
 ```powershell
-py -3 -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 ```
 
 If PowerShell blocks script activation, these commands work without activating the environment.
+
+### Install development dependencies before running pytest
+
+The root-level `requirements-dev.txt` includes `backend/requirements.txt` and the packages needed by the backend test suite. Install it from the repository root.
+
+**Linux and macOS (with the virtual environment activated):**
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+**Windows (PowerShell):**
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+```
+
+Run pytest from the repository root after installation:
+
+```bash
+python -m pytest -v
+```
+
+On Windows, use `.\.venv\Scripts\python.exe -m pytest -v`.
 
 ## 3. Install frontend dependencies
 
@@ -134,7 +160,7 @@ Testville is synthetic demonstration data, not real-world observations. The traf
 
 ### Optional: regenerate the demo pack
 
-Only do this if you intentionally want to rebuild the synthetic files. The generator uses the Python standard library and writes the Testville pack and settings:
+Regeneration is optional. Only run the generator if you intentionally want to rebuild the synthetic files. It uses the Python standard library and writes the Testville pack and settings:
 
 ```bash
 python scripts/generate_demo_city.py
@@ -144,16 +170,31 @@ Use `python` from the activated virtual environment on Linux/macOS, or `.\.venv\
 
 ## 6. Verify the setup
 
-- Open the frontend URL and confirm that the dashboard loads.
-- Open the backend health URL and confirm it returns a healthy status response.
-- Check the backend terminal for startup errors if the health check fails.
-- Check the frontend terminal if the dashboard cannot reach the API.
+With the Testville backend and frontend running, check the backend endpoints.
+
+**Linux and macOS:**
+
+```bash
+curl --fail http://127.0.0.1:8001/api/v1/health
+curl --fail http://127.0.0.1:8001/api/v1/city
+```
+
+**Windows (PowerShell):**
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8001/api/v1/health
+Invoke-RestMethod http://127.0.0.1:8001/api/v1/city
+```
+
+The health response should contain `"status": "healthy"`; the city response should contain `"name": "Testville"`. Open http://127.0.0.1:5174 and confirm that the frontend dashboard loads.
 
 Optional checks from the repository root:
 
 ```bash
 python -m pytest -v
 ```
+
+On Windows, use `.\.venv\Scripts\python.exe -m pytest -v`.
 
 From the `frontend/` directory:
 
