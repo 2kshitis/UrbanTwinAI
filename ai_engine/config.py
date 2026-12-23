@@ -1,14 +1,16 @@
 """Project settings shared by the backend and the AI engine.
 
 All city details and module switches live in ``config/urbantwin.json``.
-Set ``URBANTWIN_CONFIG`` to use a different file.
+Set ``URBANTWIN_CONFIG`` to use a different file, either absolute or relative to
+the project root (the same rule as ``frontend/vite.config.ts``).
 """
 import json
 import os
 from functools import lru_cache
 from pathlib import Path
 
-DEFAULT_PATH = Path(__file__).resolve().parents[1] / "config" / "urbantwin.json"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_PATH = PROJECT_ROOT / "config" / "urbantwin.json"
 
 DEFAULTS = {
     "city": {
@@ -47,10 +49,23 @@ DEFAULTS = {
 }
 
 
+def _load() -> tuple[Path, dict]:
+    """Read the selected settings file; only the default file is allowed to be absent."""
+    selected = os.environ.get("URBANTWIN_CONFIG")
+    path = PROJECT_ROOT / selected if selected else DEFAULT_PATH
+    if not path.is_file():
+        if selected:
+            raise FileNotFoundError(f"URBANTWIN_CONFIG={selected!r}: no config file at {path}")
+        return path, {}
+    try:
+        return path, json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise ValueError(f"Invalid city config {path}: {error}") from error
+
+
 @lru_cache(maxsize=1)
 def settings() -> dict:
-    path = Path(os.environ.get("URBANTWIN_CONFIG", DEFAULT_PATH))
-    loaded = json.loads(path.read_text()) if path.is_file() else {}
+    path, loaded = _load()
     merged = {}
     for section, defaults in DEFAULTS.items():
         merged[section] = {**defaults, **loaded.get(section, {})}
