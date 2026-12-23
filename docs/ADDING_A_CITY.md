@@ -11,18 +11,19 @@ The app uses `config/urbantwin.json` unless the `URBANTWIN_CONFIG` environment v
 
 Testville is a **made-up** city. Every file in its pack is synthetic: streets, buildings, traffic, terrain, satellite grids and facilities. It sits on empty desert in western Rajasthan, so the made-up streets don't land on a real town. Live weather, air quality and energy still come from the real APIs for those coordinates.
 
-```bash
-# Build the pack again (it is identical every time; change --seed for a different one)
-.venv/bin/python scripts/generate_demo_city.py
+The Testville settings and data pack are **already included in the repository** at `config/testville.json` and `frontend/public/data/packs/testville/`. A clean clone has everything needed to run the demo; you do not need to generate or download the pack.
 
-# Backend on :8001 and frontend on :5174, both reading the Testville settings
-URBANTWIN_CONFIG=config/testville.json .venv/bin/python -m uvicorn backend.app.main:app --port 8001
-cd frontend && URBANTWIN_CONFIG=config/testville.json URBANTWIN_API=http://127.0.0.1:8001 npm run dev -- --port 5174 --bypass-lock
+Follow the [cross-platform Testville startup instructions](LOCAL_DEVELOPMENT.md#5-run-the-included-testville-demo) to create the Python environment, install dependencies, and start the backend and frontend on Linux, macOS, or Windows PowerShell.
+
+### Optional: regenerate the synthetic pack
+
+Regeneration is optional and is not part of normal setup. If you intentionally want to rebuild the checked-in demo files or generate a different synthetic city, first create and activate the Python 3.12 virtual environment as described in the [local development guide](LOCAL_DEVELOPMENT.md), then run this command from the repository root:
+
+```bash
+python scripts/generate_demo_city.py
 ```
 
-For platform-independent local setup instructions (Linux, macOS and Windows PowerShell), including how to start the backend and frontend and switch to Testville, see [Local development quick start](LOCAL_DEVELOPMENT.md).
-
-Generator options: `--name`, `--slug`, `--lat`, `--lon`, `--timezone`, `--seed`.
+The default seed makes Testville reproducible; use `--seed` to choose another seed. Other generator options include `--name`, `--slug`, `--lat`, `--lon`, and `--timezone`. Run `python scripts/generate_demo_city.py --help` for details.
 
 ## The settings file
 
