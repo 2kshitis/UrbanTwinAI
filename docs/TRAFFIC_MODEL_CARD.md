@@ -2,10 +2,14 @@
 
 ## Current Runtime Artifact
 
-The forecast API currently loads the Random Forest `2.0.0-candidate` package identified by `models/traffic/manifest.json`. Its seed-2027 evaluation covers 342,413 held-out SUMO records, with 83.06% accuracy, 67.12% Macro F1 and 68.86% balanced accuracy. The persistence baseline reports 81.94% accuracy, 63.68% Macro F1 and 64.06% balanced accuracy. The candidate passes the simulation-only scenario quality gate.
+The forecast API currently loads the Random Forest `2.0.0-candidate` package identified by `models/traffic/manifest.json`. With the night-time persistence fallback, its seed-2027 evaluation covers 342,413 held-out SUMO records, with 83.06% accuracy, 67.09% Macro F1 and 68.80% balanced accuracy. The persistence baseline reports 81.94% accuracy, 63.68% Macro F1 and 64.06% balanced accuracy. The candidate passes the simulation-only scenario quality gate.
 
 The LightGBM 1.0 results below document the earlier seed-2026 independent test. They are a historical baseline, not metrics for the current Random Forest artifact. Neither model has established real-world forecasting accuracy.
 
+
+## Night-time prediction policy
+
+For night replay only, when the highest uncalibrated forest score is below 0.5, the runtime predicts the current class. Other scenarios keep the forest prediction. The 0.5 threshold was selected on seed 2029 after that seed exposed a regression and its results are development evidence. The API reports `prediction_source` for each road and keeps the original model scores. SHAP explains the forest score for the chosen class, not the persistence decision. These scores are not calibrated probabilities and the fallback does not establish real-world performance. See [night-time validation](TRAFFIC_NIGHT_POLICY.md).
 
 ## Candidate Selection Evidence
 

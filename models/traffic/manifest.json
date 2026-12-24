@@ -10,5 +10,6 @@
     "Heavy",
     "Severe"
   ],
-  "real_world_validated": false
+  "real_world_validated": false,
+  "prediction_policy": "night_persistence_below_0.5"
 }

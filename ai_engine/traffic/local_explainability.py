@@ -8,6 +8,7 @@ def explain_road(scenario, minute, road_id):
         CLASSES, HORIZON,
     )
     import numpy as np
+    from .prediction_policy import select_predictions
     info = scenario_info(scenario)
     if minute not in info["available_minutes"] or minute + HORIZON > info["last_minute"]:
         raise ValueError("Unavailable forecast minute")
@@ -27,7 +28,15 @@ def explain_road(scenario, minute, road_id):
     X = rows[features].astype("float32")
     with PREDICTION_LOCK:
         probabilities = model.predict_proba(X)[0]
-        target = int(np.argmax(probabilities))
+        if scenario == "night":
+            selected, used_fallback = select_predictions(
+                probabilities[None, :], rows["current_class"].to_numpy(), scenario
+            )
+            target = int(selected[0])
+            prediction_source = "persistence" if used_fallback[0] else "model"
+        else:
+            target = int(np.argmax(probabilities))
+            prediction_source = "model"
         explainer = shap.TreeExplainer(model, feature_perturbation="tree_path_dependent")
         # SHAP 0.46 sklearn adapter defaults missing values to the left.
         # Preserve the fitted sklearn routing for replay rows with missing lags.
@@ -55,9 +64,10 @@ def explain_road(scenario, minute, road_id):
         "forecast_minute": minute + HORIZON, "road_id": str(road_id),
         "model": manifest["model_name"], "model_sha256": manifest["sha256"],
         "method": "TreeSHAP", "output_space": "model_probability",
-        "predicted_class": CLASSES[target], "base_value": base,
+        "predicted_class": CLASSES[target], "prediction_source": prediction_source, "base_value": base,
         "model_probability": probability, "contributions": ranked,
         "real_world_validated": False,
         "limitations": ["SUMO replay only; uncalibrated model probabilities.",
+                        "Attributions explain the forest score for the selected class, not the persistence decision.",
                         "Attributions are not causal effects or measured traffic conditions."],
     }

@@ -35,6 +35,7 @@ jobs:
           from pathlib import Path
           import pandas as pd
           from sklearn.metrics import accuracy_score,f1_score,balanced_accuracy_score,confusion_matrix,classification_report
+          from ai_engine.traffic.prediction_policy import select_predictions
           import ai_engine.traffic.consolidate_dataset as c
           import ai_engine.traffic.feature_engineering as f
           m=Path('compact-models')
@@ -78,12 +79,15 @@ jobs:
           model=joblib.load(path)
           assert list(model.feature_names_in_)==features and list(model.classes_)==[0,1,2,3]
           model.n_jobs=1
-          d['prediction']=model.predict(d[features].astype('float32'))
+          scores=model.predict_proba(d[features].astype('float32'))
+          d['prediction']=scores.argmax(axis=1)
+          night=(d.scenario=='night').to_numpy()
+          d.loc[night,'prediction'],_=select_predictions(scores[night],d.loc[night,'current_class'].to_numpy(),'night')
           def metrics(y,p):
               return {'accuracy':accuracy_score(y,p),'macro_f1':f1_score(y,p,labels=[0,1,2,3],average='macro',zero_division=0),'balanced_accuracy':balanced_accuracy_score(y,p)}
           def report(g):
               return {'records':len(g),'candidate':metrics(g.target_class,g.prediction),'persistence':metrics(g.target_class,g.current_class),'confusion_matrix':confusion_matrix(g.target_class,g.prediction,labels=[0,1,2,3]).tolist(),'class_report':classification_report(g.target_class,g.prediction,labels=[0,1,2,3],output_dict=True,zero_division=0)}
-          result={'seed':2027,'model':'rf_60_14','model_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'network_sha256':meta['network_sha256'],'overall':report(d),'scenarios':{str(k):report(v) for k,v in d.groupby('scenario',observed=True)},'real_world_validated':False}
+          result={'seed':2027,'model':'rf_60_14','prediction_policy':'night_persistence_below_0.5','model_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'network_sha256':meta['network_sha256'],'overall':report(d),'scenarios':{str(k):report(v) for k,v in d.groupby('scenario',observed=True)},'real_world_validated':False}
           result['beats_persistence_macro_f1']=result['overall']['candidate']['macro_f1']>result['overall']['persistence']['macro_f1']
           print(json.dumps(result,indent=2))
           Path('fresh-evaluation.json').write_text(json.dumps(result,indent=2))

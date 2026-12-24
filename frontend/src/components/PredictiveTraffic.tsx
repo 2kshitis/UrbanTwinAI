@@ -23,6 +23,7 @@ type Prediction = {
   time_loss_seconds: number | null
   sampled_seconds: number
   model_probability: number
+  prediction_source?: "model" | "persistence"
   class_probabilities: Record<string, number>
 }
 
@@ -406,10 +407,13 @@ export default function PredictiveTraffic() {
                   {selectedPrediction.predicted_congestion}
                 </strong>
 
+                <small>Prediction method</small>
+                <strong>{selectedPrediction.prediction_source === "persistence" ? "Current condition fallback" : "Model"}</strong>
+
                 <small>Traffic trend</small>
                 <strong>{selectedPrediction.trend}</strong>
 
-                <small>Model probability (uncalibrated)</small>
+                <small>Model score for selected class (uncalibrated)</small>
                 <strong>
                   {(selectedPrediction.model_probability * 100)
                     .toFixed(1)}%
