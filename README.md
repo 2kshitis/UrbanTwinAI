@@ -11,7 +11,7 @@ Nagpur, Maharashtra, India serves as the pilot city.
 
 ## Live Demonstration
 
-[Open UrbanTwinAI](https://urbantwinai.onrender.com)
+[Open UrbanTwinAI](https://urbantwinai.samyakdhawale.me)
 
 ## Project Overview
 
