@@ -16,14 +16,16 @@ ROOT = Path(__file__).resolve().parents[3]
 def _validate_indicators(manifest, rows):
     if not isinstance(manifest, dict) or not isinstance(rows, dict):
         raise ValueError("Expected flood manifest and indicators to be objects")
-    if not isinstance(manifest.get("sha256"), str) or not isinstance(manifest.get("limitations"), str):
-        raise ValueError("Invalid flood manifest metadata")
+    for field in ("sha256", "limitations"):
+        if not isinstance(manifest.get(field), str) or not manifest[field].strip():
+            raise ValueError(f"Invalid flood manifest field: {field}")
     if any(type(manifest.get(key)) is not int for key in ("roads", "available")):
         raise ValueError("Invalid flood manifest counts")
     if not 0 <= manifest["available"] <= manifest["roads"]:
         raise ValueError("Invalid available road count")
 
     measurements = ("maximum_geometric_fill_m", "maximum_contributing_area_m2", "waterway_distance_m")
+    available = 0
     for row in rows.values():
         if not isinstance(row, dict) or not isinstance(row.get("status"), str):
             raise ValueError("Invalid flood indicator record")
@@ -31,6 +33,7 @@ def _validate_indicators(manifest, rows):
             raise ValueError("Empty flood indicator status")
         if row["status"] != "available":
             continue
+        available += 1
         for key in measurements:
             if key not in row:
                 raise ValueError(f"Missing flood indicator: {key}")
@@ -38,8 +41,10 @@ def _validate_indicators(manifest, rows):
             # assess_road handles explicit nulls and negative readings per road.
             if value is None:
                 continue
-            if type(value) not in (int, float) or abs(value) > sys.float_info.max:
+            if type(value) not in (int, float) or not -sys.float_info.max <= value <= sys.float_info.max:
                 raise ValueError(f"Invalid flood indicator: {key}")
+    if available != manifest["available"]:
+        raise ValueError("Available road count mismatch")
 
 
 @lru_cache(maxsize=1)

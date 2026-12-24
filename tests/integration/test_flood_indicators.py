@@ -30,7 +30,10 @@ def artifacts(tmp_path, monkeypatch):
         metadata = {
             "sha256": hashlib.sha256(raw).hexdigest(),
             "roads": len(rows) if isinstance(rows, (dict, list)) else 1,
-            "available": 1,
+            "available": sum(
+                isinstance(row, dict) and row.get("status") == "available"
+                for row in rows.values()
+            ) if isinstance(rows, dict) else 0,
             "limitations": "Synthetic fixture",
         }
         manifest.write_text(json.dumps(metadata))
@@ -69,7 +72,7 @@ def test_missing_manifest_field(artifacts, field):
 @pytest.mark.parametrize("field, value", [
     ("sha256", "0" * 64), ("roads", 2), ("roads", True),
     ("available", "1"), ("limitations", []),
-    ("available", 2), ("sha256", None),
+    ("available", 0), ("limitations", " "), ("available", 2), ("sha256", None),
 ])
 def test_invalid_manifest_field(artifacts, field, value):
     write, manifest = artifacts
@@ -84,6 +87,7 @@ def test_invalid_manifest_field(artifacts, field, value):
     {"a": {"status": "available"}},
     {"a": {**ROAD, "waterway_distance_m": "near"}},
     {"a": {**ROAD, "waterway_distance_m": 10**400}},
+    {"a": {**ROAD, "waterway_distance_m": float("nan")}},
     {"a": {**ROAD, "maximum_geometric_fill_m": []}},
     {"a": {**ROAD, "maximum_geometric_fill_m": True}},
     {"a": {**ROAD, "status": False}},
@@ -122,3 +126,10 @@ def test_unusable_measurement_only_affects_one_road(artifacts, measurement):
     assert roads["a"]["score"] is not None
     assert roads["b"]["status"] == "unavailable"
     assert roads["b"]["score"] is None
+
+
+def test_invalid_json_syntax(artifacts):
+    write, manifest = artifacts
+    write({"a": ROAD})
+    manifest.write_text("{")
+    assert_unavailable()
