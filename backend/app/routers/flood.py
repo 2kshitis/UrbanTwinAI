@@ -1,6 +1,7 @@
 """Experimental road susceptibility API, not emergency guidance."""
 import hashlib
 import json
+import sys
 from functools import lru_cache
 from pathlib import Path
 from fastapi import APIRouter, Query, HTTPException
@@ -11,6 +12,36 @@ from ai_engine.config import data_file, module_enabled, settings
 router = APIRouter(prefix="/api/v1/flood", tags=["Experimental Flood Intelligence"])
 ROOT = Path(__file__).resolve().parents[3]
 
+
+def _validate_indicators(manifest, rows):
+    if not isinstance(manifest, dict) or not isinstance(rows, dict):
+        raise ValueError("Expected flood manifest and indicators to be objects")
+    if not isinstance(manifest.get("sha256"), str) or not isinstance(manifest.get("limitations"), str):
+        raise ValueError("Invalid flood manifest metadata")
+    if any(type(manifest.get(key)) is not int for key in ("roads", "available")):
+        raise ValueError("Invalid flood manifest counts")
+    if not 0 <= manifest["available"] <= manifest["roads"]:
+        raise ValueError("Invalid available road count")
+
+    measurements = ("maximum_geometric_fill_m", "maximum_contributing_area_m2", "waterway_distance_m")
+    for row in rows.values():
+        if not isinstance(row, dict) or not isinstance(row.get("status"), str):
+            raise ValueError("Invalid flood indicator record")
+        if not row["status"].strip():
+            raise ValueError("Empty flood indicator status")
+        if row["status"] != "available":
+            continue
+        for key in measurements:
+            if key not in row:
+                raise ValueError(f"Missing flood indicator: {key}")
+            value = row[key]
+            # assess_road handles explicit nulls and negative readings per road.
+            if value is None:
+                continue
+            if type(value) not in (int, float) or abs(value) > sys.float_info.max:
+                raise ValueError(f"Invalid flood indicator: {key}")
+
+
 @lru_cache(maxsize=1)
 def load_indicators():
     indicators = data_file("flood/road_terrain_indicators.json")
@@ -18,9 +49,10 @@ def load_indicators():
         raise FileNotFoundError("Road indicators unavailable")
     raw = indicators.read_bytes()
     manifest = json.loads((indicators.parent/"terrain_indicator_manifest.json").read_text())
+    rows = json.loads(raw)
+    _validate_indicators(manifest, rows)
     if hashlib.sha256(raw).hexdigest() != manifest["sha256"]:
         raise ValueError("Indicator checksum mismatch")
-    rows = json.loads(raw)
     if len(rows) != manifest["roads"]:
         raise ValueError("Indicator count mismatch")
     return rows, manifest
