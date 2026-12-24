@@ -88,3 +88,7 @@ API predictions are based on SUMO simulation replay.
 
 They must not be interpreted as live traffic
 observations or validated real-world forecasts.
+
+## Night-time forecast policy
+
+For the `night` replay scenario, forecasts use the current class when the forest’s highest score is below 0.5. The `prediction_source` field identifies `persistence` or `model`. The `class_probabilities` and `model_probability` fields remain uncalibrated forest scores, including when the selected class comes from persistence. A local explanation describes the forest score for that selected class and does not explain the persistence decision. These results use simulated data.

@@ -18,7 +18,7 @@ Use this checkpoint to continue the existing research prototype. Preserve its cu
 
 ## Scientific and product scope
 
-- Traffic forecasts use SUMO-simulated observations. The current API artifact is the Random Forest `2.0.0-candidate`; its seed-2027 held-out evaluation reports 83.06% accuracy and 67.12% Macro F1, against 81.94% and 63.68% for persistence. These are simulation results and do not establish real-world forecasting accuracy.
+- Traffic forecasts use SUMO-simulated observations. The current API artifact is the Random Forest `2.0.0-candidate`; its seed-2027 held-out evaluation reports 83.06% accuracy and 67.09% Macro F1, against 81.94% and 63.68% for persistence. These are simulation results and do not establish real-world forecasting accuracy.
 - Environmental outputs are regional model products, not street-level observations. Flood, energy, satellite, and emergency features remain screening or scenario research tools, not operational forecasts, dispatch, or engineering assessments.
 - The earlier LightGBM headline metrics in README describe a prior baseline, not the current API artifact.
 - Do not change model promotion, simulation claims, or module labels without new reproducible evidence.

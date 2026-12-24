@@ -252,3 +252,18 @@ def test_concurrent_cache_requests():
 def test_safe_number(value, expected):
 
     assert ai.safe_number(value) == expected
+
+
+def test_night_forecast_uses_policy_and_preserves_model_scores():
+    frame = ai.get_minute_frame("night", 60)
+    model, features, _ = ai.load_model()
+    scores = model.predict_proba(frame[features].astype("float32"))
+    expected, fallback = ai.select_predictions(scores, frame["current_class"].to_numpy(), "night")
+    result = ai.predict_frame("night", 60)
+    assert [road["predicted_class"] for road in result["predictions"]] == expected.tolist()
+    assert [road["prediction_source"] for road in result["predictions"]] == [
+        "persistence" if value else "model" for value in fallback
+    ]
+    assert any(fallback)
+    for index, road in enumerate(result["predictions"]):
+        assert road["model_probability"] == round(float(scores[index, expected[index]]), 4)

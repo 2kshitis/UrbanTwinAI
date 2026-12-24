@@ -12,6 +12,8 @@ import numpy as np
 import pandas as pd
 import lightgbm as lgb
 
+from .prediction_policy import select_predictions
+
 ROOT = Path(__file__).resolve().parents[2]
 
 PACKAGE = ROOT / "models/traffic"
@@ -215,9 +217,8 @@ def _compute_prediction(scenario, minute, road_id=None):
 
     elapsed = time.perf_counter() - start
 
-    predictions = np.argmax(
-        probabilities,
-        axis=1
+    predictions, fallback = select_predictions(
+        probabilities, frame["current_class"].to_numpy(), scenario
     )
 
     roads = []
@@ -243,6 +244,7 @@ def _compute_prediction(scenario, minute, road_id=None):
             "predicted_congestion": CLASSES[predicted],
             "current_class": current,
             "predicted_class": predicted,
+            "prediction_source": "persistence" if fallback[i] else "model",
             "trend": trend,
             "speed_kmh": safe_number(
                 row.speed_kmh
@@ -314,6 +316,7 @@ def _compute_prediction(scenario, minute, road_id=None):
         "forecast_minute": minute + HORIZON,
         "prediction_horizon_minutes": HORIZON,
         "model": manifest["model_name"],
+        "prediction_policy": "night_persistence_below_0.5",
         "data_source": "SUMO simulation replay",
         "real_time_traffic": False,
         "probabilities_calibrated": False,
